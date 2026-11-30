@@ -35,6 +35,7 @@ export class User {
 
   get id(): number { return this._id };
   get email(): string { return this._email };
+  get firebaseUid(): string { return this._firebaseUid };
   get roleId(): number { return this._roleId };
   get roleName(): RoleName { return this._roleName };
   get roleLabel(): string { return this._roleLabel };
@@ -46,10 +47,10 @@ export class User {
     const row = await findUserByFirebaseUid(uid);
     return row
       ? new User({
-          ...row,
-          role: { name: row.role.name as RoleName, label: row.role.label },
-          employeeId: row.employee && !row.employee.isDelete ? row.employee.id : null,
-        })
+        ...row,
+        role: { name: row.role.name as RoleName, label: row.role.label },
+        employeeId: row.employee && !row.employee.isDelete ? row.employee.id : null,
+      })
       : null;
   };
 

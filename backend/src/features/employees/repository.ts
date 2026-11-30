@@ -261,7 +261,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
 /**
  * チェック済みの社員をDBに保存する
  */
-const insert = async (employee: Employee): Promise<number> => {
+const insert = async (employee: Employee, firebaseUid: string): Promise<number> => {
   try {
     return await prisma.$transaction(async (tx) => {
       await assertSkillIdsExist(
@@ -274,6 +274,8 @@ const insert = async (employee: Employee): Promise<number> => {
         data: {
           employeeCode: employee.employeeCode,
           ...toEmployeeColumns(employee),
+          createrId: firebaseUid,
+          updaterId: firebaseUid,
           employeeSkills: toSkillsCreate(employee),
           projectHistories: toProjectHistoriesCreate(employee),
         },
@@ -289,7 +291,7 @@ const insert = async (employee: Employee): Promise<number> => {
 /**
  * 保存済みの社員を更新する。
  */
-const update = async (employee: Employee): Promise<void> => {
+const update = async (employee: Employee, firebaseUid: string): Promise<void> => {
   const { id: employeeId, version, skillsReplaced, projectHistoriesReplaced } =
     employee;
   if (employeeId === null || version === null) {
@@ -302,7 +304,7 @@ const update = async (employee: Employee): Promise<void> => {
       //    変わっていれば（他の更新・削除が入っていれば）更新件数が0になる
       const { count } = await tx.employee.updateMany({
         where: { id: employeeId, isDelete: false, updatedAt: version },
-        data: toEmployeeColumns(employee),
+        data: { ...toEmployeeColumns(employee), updaterId: firebaseUid },
       });
       if (count === 0) {
         throw new ConcurrentUpdateError();

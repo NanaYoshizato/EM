@@ -21,6 +21,7 @@ const toActor = (user: User): Actor => ({
   userId: user.id,
   role: user.roleName,
   employeeId: user.employeeId,
+  firebaseUid: user.firebaseUid,
 });
 
 export const createEmployeeController: RouteHandler<

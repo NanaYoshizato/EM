@@ -37,8 +37,8 @@ const mockGetEmployeeList = vi.mocked(getEmployeeList);
 const mockGetEmployeeDetail = vi.mocked(getEmployeeDetail);
 
 /** ミドルウェア（requireAuth）がリクエストに持たせるログインユーザー */
-const loginUser = { id: 1, roleName: "admin", employeeId: 1 };
-const loginActor = { userId: 1, role: "admin", employeeId: 1 };
+const loginUser = { id: 1, roleName: "admin", employeeId: 1, firebaseUid: "uid-admin" };
+const loginActor = { userId: 1, role: "admin", employeeId: 1, firebaseUid: "uid-admin" };
 
 /** c.req.valid の偽物（"param" ならURLの値、"json" ならbodyを返す） */
 const validOf = (param: object, json?: object) =>

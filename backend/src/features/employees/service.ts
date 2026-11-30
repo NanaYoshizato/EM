@@ -43,9 +43,9 @@ type UpdateEmployeeResult =
 // 一覧
 type GetEmployeeListResult =
   | {
-      code: "SUCCESS";
-      page: { items: EmployeeListItem[]; total: number; currentPage: number; totalPage: number };
-    }
+    code: "SUCCESS";
+    page: { items: EmployeeListItem[]; total: number; currentPage: number; totalPage: number };
+  }
   | { code: "FORBIDDEN" };
 
 // 詳細
@@ -67,10 +67,10 @@ const canWrite = (actor: Actor, data: object): boolean =>
   });
 
 /** 1つのまとまりを読める・書けるか（ownは本人のときだけ許可） */
-const canAccess = (actor: Actor, group: FieldGroup, action: "read"|"write", isSelf = false) => {
+const canAccess = (actor: Actor, group: FieldGroup, action: "read" | "write", isSelf = false) => {
   const scope = scopeOf(actor.role, `employee.${group}.${action}`);
-  return scope === "all" || (scope === "own" && isSelf); 
-};  
+  return scope === "all" || (scope === "own" && isSelf);
+};
 
 /**
  * 社員登録の処理の流れ（今の最大の社員コードを読む→社員を作る→DBに保存）をここで組み立てる。
@@ -91,7 +91,7 @@ export const createEmployee = async (
       // 2. 社員を作る（次の社員コードを決め、業務ルールをチェックする）
       const employee = Employee.create(data, lastCode);
       // 3. 保存する
-      const employeeId = await repository.insert(employee);
+      const employeeId = await repository.insert(employee, actor.firebaseUid);
       // 4. 保存した社員を読み直す
       const detail = await readSaved(queryRepository, actor, employeeId);
       return { code: "SUCCESS", employeeId, detail };
@@ -138,7 +138,7 @@ export const updateEmployee = async (
       // 2. 送られてきた項目を変更する（業務ルールのチェックも行う）
       employee.update(data);
       // 3. 保存する
-      await repository.update(employee);
+      await repository.update(employee, actor.firebaseUid);
       // 4. 保存した社員を読み直す
       const detail = await readSaved(queryRepository, actor, employeeId);
       return { code: "SUCCESS", detail };

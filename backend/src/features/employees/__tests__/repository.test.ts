@@ -361,7 +361,7 @@ describe("insert", () => {
       "EMP005",
     );
 
-    const id = await employeeRepository.insert(employee);
+    const id = await employeeRepository.insert(employee, "uid-admin");
 
     expect(id).toBe(6);
     const data = tx.employee.create.mock.calls[0]![0].data;
@@ -371,13 +371,15 @@ describe("insert", () => {
     expect(data.joinDate).toEqual(new Date("2026-04"));
     expect(data.phone).toBeNull();
     expect(data.employeeSkills).toEqual({ create: [] });
+    expect(data.createrId).toBe("uid-admin");
+    expect(data.updaterId).toBe("uid-admin");
   });
 
   it("重複禁止の制約違反（P2002）を、ドメインの項目名付きのDuplicateFieldErrorに変換する", async () => {
     mockTransaction.mockRejectedValue(p2002("my_number"));
 
     const error = await employeeRepository
-      .insert(Employee.create(baseInput, null))
+      .insert(Employee.create(baseInput, null), "uid-admin")
       .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(DuplicateFieldError);
@@ -389,7 +391,7 @@ describe("insert", () => {
     mockTransaction.mockRejectedValue(original);
 
     await expect(
-      employeeRepository.insert(Employee.create(baseInput, null)),
+      employeeRepository.insert(Employee.create(baseInput, null), "uid-admin"),
     ).rejects.toBe(original);
   });
 
@@ -407,7 +409,7 @@ describe("insert", () => {
       null,
     );
 
-    await expect(employeeRepository.insert(employee)).rejects.toBeInstanceOf(
+    await expect(employeeRepository.insert(employee, "uid-admin")).rejects.toBeInstanceOf(
       InvalidSkillIdError,
     );
     expect(tx.employee.create).not.toHaveBeenCalled();
@@ -420,7 +422,7 @@ describe("update", () => {
     const employee = storedEmployee();
     employee.update({ name: "山田花子" });
 
-    await employeeRepository.update(employee);
+    await employeeRepository.update(employee, "uid-admin");
 
     const args = tx.employee.updateMany.mock.calls[0]![0];
     expect(args.where).toEqual({
@@ -429,6 +431,8 @@ describe("update", () => {
       updatedAt: new Date("2026-10-01T00:00:00Z"),
     });
     expect(args.data.name).toBe("山田花子");
+    expect(args.data.updaterId).toBe("uid-admin");
+    expect(args.data).not.toHaveProperty("createrId");
     expect(tx.employee.update).not.toHaveBeenCalled();
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
     expect(tx.employeeProjectHistory.deleteMany).not.toHaveBeenCalled();
@@ -440,7 +444,7 @@ describe("update", () => {
     const employee = storedEmployee();
     employee.update({ skills: [{ skillId: 2, years: 1 }] });
 
-    await expect(employeeRepository.update(employee)).rejects.toBeInstanceOf(
+    await expect(employeeRepository.update(employee, "uid-admin")).rejects.toBeInstanceOf(
       ConcurrentUpdateError,
     );
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
@@ -465,7 +469,7 @@ describe("update", () => {
       ],
     });
 
-    await employeeRepository.update(employee);
+    await employeeRepository.update(employee, "uid-admin");
 
     expect(tx.employeeSkill.deleteMany).toHaveBeenCalledWith({
       where: { employeeId: 1 },
@@ -491,7 +495,7 @@ describe("update", () => {
     const employee = storedEmployee();
     employee.update({ skills: [{ skillId: 999, years: 1 }] });
 
-    await expect(employeeRepository.update(employee)).rejects.toBeInstanceOf(
+    await expect(employeeRepository.update(employee, "uid-admin")).rejects.toBeInstanceOf(
       InvalidSkillIdError,
     );
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
@@ -501,14 +505,14 @@ describe("update", () => {
     mockTransaction.mockRejectedValue(p2002("my_number"));
     const employee = storedEmployee();
 
-    const error = await employeeRepository.update(employee).catch((e: unknown) => e);
+    const error = await employeeRepository.update(employee, "uid-admin").catch((e: unknown) => e);
 
     expect((error as DuplicateFieldError).field).toBe("myNumber");
   });
 
   it("未登録（idがnull）の社員は更新できない", async () => {
     await expect(
-      employeeRepository.update(Employee.create(baseInput, null)),
+      employeeRepository.update(Employee.create(baseInput, null), "uid-admin"),
     ).rejects.toThrow("未登録の社員は更新できません");
   });
 });

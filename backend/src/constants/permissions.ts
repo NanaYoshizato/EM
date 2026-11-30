@@ -5,6 +5,7 @@ export type Actor = {
     role: RoleName;
     /** 本人かどうかの判定に使う（社員が紐づいていなければnull） */
     employeeId: number | null;
+    firebaseUid: string;
 };
 
 /**

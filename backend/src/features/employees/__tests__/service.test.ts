@@ -28,11 +28,11 @@ import type {
 import type { Actor } from "@/constants/permissions";
 
 /** 操作する人（既存のテストは、権限で止まらない管理者で行う） */
-const admin: Actor = { userId: 1, role: "admin", employeeId: 1 };
-const systemAdmin: Actor = { userId: 2, role: "system_admin", employeeId: 2 };
-const sales: Actor = { userId: 3, role: "sales", employeeId: 3 };
-const mentor: Actor = { userId: 4, role: "mentor", employeeId: 4 };
-const employee: Actor = { userId: 5, role: "employee", employeeId: 5 };
+const admin: Actor = { userId: 1, role: "admin", employeeId: 1, firebaseUid: "uid-admin" };
+const systemAdmin: Actor = { userId: 2, role: "system_admin", employeeId: 2, firebaseUid: "uid-system-admin" };
+const sales: Actor = { userId: 3, role: "sales", employeeId: 3, firebaseUid: "uid-sales" };
+const mentor: Actor = { userId: 4, role: "mentor", employeeId: 4, firebaseUid: "uid-mentor" };
+const employee: Actor = { userId: 5, role: "employee", employeeId: 5, firebaseUid: "uid-employee" };
 
 /** テスト用の読み取りリポジトリ（ポートを満たす偽物） */
 const queryRepository = {
@@ -97,6 +97,8 @@ describe("createEmployee", () => {
     const saved = repository.insert.mock.calls[0]![0];
     expect(saved.employeeCode).toBe("EMP006");
     expect(saved.profile.name).toBe("山田太郎");
+    // 登録した人のUIDを、登録者・更新者として渡す
+    expect(repository.insert.mock.calls[0]![1]).toBe("uid-admin");
   });
 
   it("メールアドレス重複時に結果値として返す", async () => {
@@ -264,6 +266,8 @@ describe("updateEmployee — 保存後の読み直し", () => {
 
     expect(queryRepository.findDetail).toHaveBeenCalledWith(1, expect.any(Set));
     expect(result).toEqual({ code: "SUCCESS", detail: savedDetail });
+    // 更新した人のUIDを、更新者として渡す
+    expect(repository.update.mock.calls[0]![1]).toBe("uid-admin");
   });
 
   it("社員が見つからない場合は読み直さない", async () => {
@@ -475,7 +479,7 @@ describe("getEmployeeDetail — 権限", () => {
     ["一般社員（本人）", employee, 5, ["basic", "contact", "projects", "public"]],
     ["一般社員（他人）は公開の項目だけ", employee, otherId, ["public"]],
     ["メンター（他人）は公開の項目だけ", mentor, otherId, ["public"]],
-    ["社員が紐づいていないアカウントは公開の項目だけ", { userId: 6, role: "employee", employeeId: null }, otherId, ["public"]],
+    ["社員が紐づいていないアカウントは公開の項目だけ", { userId: 6, role: "employee", employeeId: null, firebaseUid: "uid-6" }, otherId, ["public"]],
   ])("%s は読めるまとまりだけをDBから読む", async (_, actor, employeeId, groups) => {
     const result = await getEmployeeDetail(queryRepository, actor, employeeId);
 

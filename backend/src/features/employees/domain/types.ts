@@ -138,9 +138,9 @@ export type EmployeeRepository = {
 	/** DBから社員を読み込む（存在しない・論理削除済みならnull） */
 	findById(employeeId: number): Promise<Employee | null>;
 	/** 新規社員を保存し、採番されたidを返す（重複はDuplicateFieldError、存在しないスキルはInvalidSkillIdError） */
-	insert(employee: Employee): Promise<number>;
+	insert(employee: Employee, firebaseUid: string): Promise<number>;
 	/** 保存済みの社員を更新する（読み込み後に他の更新が入っていたらConcurrentUpdateError。重複・スキルはinsertと同じ） */
-	update(employee: Employee): Promise<void>;
+	update(employee: Employee, firebaseUid: string): Promise<void>;
 }
 
 /**
