@@ -244,3 +244,34 @@ describe("フリガナ（全角カタカナに統一）・氏名の長さ", () =
     expect(updateEmployeeSchema.safeParse({ [field]: value }).success).toBe(ok);
   });
 });
+
+describe("給与・単価・ページの上限", () => {
+  const contractOf = (unitPrice: number) => ({
+    projects: [
+      {
+        active: true,
+        projectName: "案件A",
+        factory: "現場A",
+        skills: [],
+        startDate: "2026-01-01",
+        contracts: [{ startDate: "2026-01-01", unitPrice }],
+      },
+    ],
+  });
+
+  it.each([
+    ["月額見込給与 1,000万円", { monthlyEstimatedSalary: 10_000_000 }, true],
+    ["月額見込給与 1,000万1円", { monthlyEstimatedSalary: 10_000_001 }, false],
+    ["契約単価 1,000万円", contractOf(10_000_000), true],
+    ["契約単価 1,000万1円", contractOf(10_000_001), false],
+  ])("%s", (_, data, ok) => {
+    expect(updateEmployeeSchema.safeParse(data).success).toBe(ok);
+  });
+
+  it.each([
+    ["1000ページ", "1000", true],
+    ["1001ページ", "1001", false],
+  ])("%s", (_, page, ok) => {
+    expect(EmployeeListQuerySchema.safeParse({ page }).success).toBe(ok);
+  });
+});

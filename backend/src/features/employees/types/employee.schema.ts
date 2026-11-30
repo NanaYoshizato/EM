@@ -3,6 +3,11 @@ import { freeText, furiganaName, gitHubUsername, personName } from "@/lib/textSc
 import { Gender, Specialty, WorkStatus } from "@prisma/client";
 import { ROLE_NAMES } from "@/constants/roles";
 
+/** 月額見込給与の上限（円） */
+const MAX_MONTHLY_SALARY = 10_000_000;
+/** 契約単価の上限（円） */
+const MAX_UNIT_PRICE = 10_000_000;
+
 export const createEmployeeSchema = z.object({
   /* メールアドレス */
   email: z.email(),
@@ -91,6 +96,7 @@ export const createEmployeeSchema = z.object({
     .coerce.number()
     .int()
     .min(0)
+    .max(MAX_MONTHLY_SALARY)
     .nullish(),
 
   /* 郵便番号 */
@@ -220,6 +226,7 @@ export const createEmployeeSchema = z.object({
                 .coerce.number()
                 .int()
                 .min(0)
+                .max(MAX_UNIT_PRICE)
                 .nullish(),
             }),
           )
@@ -318,6 +325,7 @@ export const updateEmployeeSchema = z.object({
     .coerce.number()
     .int()
     .min(0)
+    .max(MAX_MONTHLY_SALARY)
     .nullish(),
 
   /* 郵便番号 */
@@ -449,6 +457,7 @@ export const updateEmployeeSchema = z.object({
                 .coerce.number()
                 .int()
                 .min(0)
+                .max(MAX_UNIT_PRICE)
                 .nullish(),
             }),
           )
@@ -499,7 +508,7 @@ export const EmployeeListQuerySchema = z.object({
     .coerce.number()
     .int()
     .min(1)
-    .max(100000)
+    .max(1000)
     .default(1),
 
   /* 1ページの件数 */
@@ -537,7 +546,7 @@ const EmployeeListItemSchema = z.object({
   skills: z.array(z.string()),
 });
 
-/** 社員一覧の応答（ページ付き） */
+/** 社員一覧のレスポンス（ページ付き） */
 export const EmployeeListSchema = z.object({
   /* 社員 */
   items: z.array(EmployeeListItemSchema),
@@ -592,7 +601,7 @@ const ProjectHistoryDetailSchema = z.object({
   ),
 });
 
-/** 社員詳細の応答（日付は"YYYY-MM-DD"。読む権限のないまとまりの項目はnull） */
+/** 社員詳細のレスポンス（日付は"YYYY-MM-DD"。読む権限のないまとまりの項目はnull） */
 export const EmployeeDetailSchema = z.object({
   /* 社員番号 */
   employeeCode: z.string(),
