@@ -6,7 +6,8 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "dev": "tsx watch --env-file=.env src/index.ts"
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "postinstall": "rm -f dev.db prisma/dev.db"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
