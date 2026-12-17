@@ -118,10 +118,6 @@ export const getEmployeeListRoute = createRoute({
       content: { "application/json": { schema: ErrorSchema } },
       description: "未ログイン、または通行証が無効",
     },
-    403: {
-      content: { "application/json": { schema: ErrorSchema } },
-      description: "この操作を行う権限がない",
-    },
     500: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "サーバーエラー",
@@ -151,10 +147,6 @@ export const getEmployeeDetailRoute = createRoute({
     401: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "未ログイン、または通行証が無効",
-    },
-    403: {
-      content: { "application/json": { schema: ErrorSchema } },
-      description: "この操作を行う権限がない",
     },
     404: {
       content: { "application/json": { schema: ErrorSchema } },

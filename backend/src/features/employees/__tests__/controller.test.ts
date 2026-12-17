@@ -18,7 +18,11 @@ import {
   getEmployeeList,
   getEmployeeDetail,
 } from "../service";
-import { employeeRepository, employeeQueryRepository } from "../repository";
+import {
+  employeeRepository,
+  employeeQueryRepository,
+  employeeAccessSettingRepository,
+} from "../repository";
 import {
   createEmployeeController,
   updateEmployeeController,
@@ -71,6 +75,7 @@ describe("createEmployeeController", () => {
     expect(mockCreateEmployee).toHaveBeenCalledWith(
       employeeRepository,
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       loginActor,
       body,
     );
@@ -221,6 +226,7 @@ describe("updateEmployeeController", () => {
     expect(mockUpdateEmployee).toHaveBeenCalledWith(
       employeeRepository,
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       loginActor,
       1,
       updateBody,
@@ -348,7 +354,7 @@ describe("getEmployeeListController", () => {
       get: vi.fn().mockReturnValue(loginUser),
     }) as unknown as ListCtx;
 
-  it("検証済みのクエリとログインユーザーでサービスを呼び、ページ付きの一覧を200で返す", async () => {
+  it("検証済みのクエリでサービスを呼び、ページ付きの一覧を200で返す", async () => {
     const page = { items: [], total: 0, currentPage: 1, totalPage: 1 };
     mockGetEmployeeList.mockResolvedValue({ code: "SUCCESS", page });
     const c = listCtx();
@@ -356,17 +362,8 @@ describe("getEmployeeListController", () => {
     const result = await getEmployeeListController(c, vi.fn());
 
     expect(c.req.valid).toHaveBeenCalledWith("query");
-    expect(mockGetEmployeeList).toHaveBeenCalledWith(employeeQueryRepository, loginActor, query);
+    expect(mockGetEmployeeList).toHaveBeenCalledWith(employeeQueryRepository, query);
     expect(result).toEqual({ data: page, status: 200 });
-  });
-
-  it("権限が無い場合は403を返す", async () => {
-    mockGetEmployeeList.mockResolvedValue({ code: "FORBIDDEN" });
-    const c = listCtx();
-
-    await getEmployeeListController(c, vi.fn());
-
-    expect(c.json).toHaveBeenCalledWith({ error: "この操作を行う権限がありません" }, 403);
   });
 
   it("想定外のエラーは500を返す", async () => {
@@ -402,23 +399,12 @@ describe("getEmployeeDetailController", () => {
     expect(c.get).toHaveBeenCalledWith("user");
     expect(mockGetEmployeeDetail).toHaveBeenCalledWith(
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       loginActor,
       1,
     );
     expect(c.json).toHaveBeenCalledWith(detail, 200);
     expect(result).toEqual({ data: detail, status: 200 });
-  });
-
-  it("権限が無い場合は403を返す", async () => {
-    mockGetEmployeeDetail.mockResolvedValue({ code: "FORBIDDEN" });
-    const c = detailCtx();
-
-    await getEmployeeDetailController(c, vi.fn());
-
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "この操作を行う権限がありません" },
-      403,
-    );
   });
 
   it("社員が見つからない（他人の詳細を含む）場合は404を返す", async () => {

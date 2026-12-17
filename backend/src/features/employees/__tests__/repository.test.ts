@@ -9,12 +9,16 @@ vi.mock("@/lib/prisma", () => ({
       findFirst: vi.fn(),
       count: vi.fn(),
     },
+    employeeAccessSetting: {
+      findUnique: vi.fn(),
+    },
   },
 }));
 
 import {
   employeeRepository,
   employeeQueryRepository,
+  employeeAccessSettingRepository,
   findEmployeeSummaryByUserId,
 } from "../repository";
 import { prisma } from "@/lib/prisma";
@@ -28,12 +32,14 @@ import {
 import { DETAIL_FIELD_GROUPS } from "../domain/fieldGroups";
 import { updateEmployeeSchema } from "../types/employee.schema";
 import type { FieldGroup } from "../domain/types";
+import { DEFAULT_ACCESS_SETTING } from "../domain/accessSetting";
 
 const mockTransaction = vi.mocked(prisma.$transaction);
 const mockQueryRaw = vi.mocked(prisma.$queryRaw);
 const mockEmployeeFindMany = vi.mocked(prisma.employee.findMany);
 const mockEmployeeFindFirst = vi.mocked(prisma.employee.findFirst);
 const mockEmployeeCount = vi.mocked(prisma.employee.count);
+const mockAccessSettingFindUnique = vi.mocked(prisma.employeeAccessSetting.findUnique);
 
 const baseInput = {
   email: "test@example.com",
@@ -171,7 +177,8 @@ describe("findDetail", () => {
     id: 1,
     employeeCode: "EMP001",
     userId: 10,
-    user: { isDelete: false, role: { name: "employee" } },
+    roleId: 5,
+    role: { name: "employee" },
     name: "山田太郎",
     furigana: "ヤマダタロウ",
     email: "test@example.com",
@@ -228,8 +235,8 @@ describe("findDetail", () => {
     ],
   };
 
-  const ALL: Set<FieldGroup> = new Set(["public", "basic", "contact", "projects", "confidential"]);
-  const PUBLIC_ONLY: Set<FieldGroup> = new Set(["public"]);
+  const ALL: Set<FieldGroup> = new Set(["basic", "previousFamily", "contact", "projectHistory", "confidential"]);
+  const BASIC_ONLY: Set<FieldGroup> = new Set(["basic"]);
 
   /** findFirstに渡したselect */
   const selectArg = () => mockEmployeeFindFirst.mock.calls[0]?.[0]?.select ?? {};
@@ -237,7 +244,7 @@ describe("findDetail", () => {
   it("論理削除済みを除いて読み込む", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    await employeeQueryRepository.findDetail(1, ALL);
+    await employeeQueryRepository.findDetail(1, ALL, true);
 
     expect(mockEmployeeFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 1, isDelete: false } }),
@@ -247,7 +254,7 @@ describe("findDetail", () => {
   it("画面表示用の形に変換する（日付は文字列・入社年月は年月まで、家族の有無は有/無、スキル名付き）", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, ALL);
+    const result = await employeeQueryRepository.findDetail(1, ALL, true);
 
     expect(result).toMatchObject({
       employeeCode: "EMP001",
@@ -278,78 +285,98 @@ describe("findDetail", () => {
   it("返した入社年月は、そのまま更新に送っても入力チェックを通る", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, ALL);
+    const result = await employeeQueryRepository.findDetail(1, ALL, true);
 
     expect(updateEmployeeSchema.safeParse({ joinDate: result?.joinDate }).success).toBe(true);
   });
 
-  it("返す項目は分類表（DETAIL_FIELD_GROUPS）の項目だけで、過不足が無い", async () => {
+  it("返す項目は分類表（DETAIL_FIELD_GROUPS）の項目とロールだけで、過不足が無い", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, ALL);
+    const result = await employeeQueryRepository.findDetail(1, ALL, true);
 
-    expect(Object.keys(result ?? {}).sort()).toEqual(Object.keys(DETAIL_FIELD_GROUPS).sort());
+    expect(Object.keys(result ?? {}).sort()).toEqual([...Object.keys(DETAIL_FIELD_GROUPS), "role"].sort());
   });
 
-  it("読めないまとまりの列はDBに要求せず、項目はnullで返す", async () => {
+  it("閲覧できないまとまりの列はDBに要求せず（falseにする）、項目はnullで返す", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, PUBLIC_ONLY);
+    const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, false);
 
-    for (const column of ["user", "workStatus", "previousCompany1Name", "email", "birthDate", "projectHistories", "myNumber", "hasSpouse"]) {
-      expect(selectArg()).not.toHaveProperty(column);
+    for (const column of ["role", "previousCompany1Name", "hasSpouse", "email", "birthDate", "projectHistories", "myNumber"]) {
+      expect(selectArg()).toHaveProperty(column, false);
     }
     for (const [field, group] of Object.entries(DETAIL_FIELD_GROUPS)) {
-      if (group !== "public") expect(result).toHaveProperty(field, null);
+      if (group !== "basic") expect(result).toHaveProperty(field, null);
     }
     expect(result).toMatchObject({
       employeeCode: "EMP001",
+      role: null,
       name: "山田太郎",
       furigana: "ヤマダタロウ",
       specialty: "BE",
       joinDate: "2026-04",
+      workStatus: "WORKING",
+      gitHub: null,
+      trainingEndDate: null,
       skills: [{ skillId: 1, name: "TypeScript", years: 2.5 }],
     });
   });
 
-  it("読めるまとまりだけを読む（連絡先だけ読める場合）", async () => {
+  it("閲覧できるまとまりだけを読む（連絡先だけ閲覧できる場合）", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, new Set(["public", "contact"]));
+    const result = await employeeQueryRepository.findDetail(1, new Set(["basic", "contact"]), false);
 
     expect(selectArg()).toHaveProperty("email", true);
-    expect(selectArg()).not.toHaveProperty("myNumber");
-    expect(selectArg()).not.toHaveProperty("projectHistories");
+    expect(selectArg()).toHaveProperty("myNumber", false);
+    expect(selectArg()).toHaveProperty("projectHistories", false);
     expect(result?.email).toBe("test@example.com");
     expect(result?.myNumber).toBeNull();
     expect(result?.projects).toBeNull();
   });
 
-  it("公開の項目は、指定が無くても必ず読む", async () => {
+  it("前職・家族を閲覧できる場合、前職と家族の有無を返す（機密は読まない）", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    await employeeQueryRepository.findDetail(1, new Set());
+    const result = await employeeQueryRepository.findDetail(1, new Set(["basic", "previousFamily"]), false);
 
-    expect(selectArg()).toHaveProperty("name", true);
-    expect(selectArg()).toHaveProperty("employeeSkills");
-    expect(selectArg()).not.toHaveProperty("workStatus");
+    expect(selectArg()).toHaveProperty("hasSpouse", true);
+    expect(selectArg()).toHaveProperty("myNumber", false);
+    expect(result).toMatchObject({
+      previousCompany1Name: "前職A",
+      previousCompany1StartDate: "2020-04-01",
+      hasSpouse: true,
+      hasChildren: false,
+      myNumber: null,
+    });
   });
 
-  it.each([
-    ["アカウントが無い", null],
-    ["アカウントが論理削除済み", { isDelete: true, role: { name: "admin" } }],
-  ])("%s場合、roleはnull", async (_, user) => {
-    mockEmployeeFindFirst.mockResolvedValue({ ...row, userId: null, user } as never);
+  it("基本情報は、指定が無くても必ず読む", async () => {
+    mockEmployeeFindFirst.mockResolvedValue(row as never);
 
-    const result = await employeeQueryRepository.findDetail(1, ALL);
+    await employeeQueryRepository.findDetail(1, new Set(), false);
 
-    expect(result?.role).toBeNull();
+    expect(selectArg()).toHaveProperty("name", true);
+    expect(selectArg()).toHaveProperty("workStatus", true);
+    expect(selectArg()).toHaveProperty("employeeSkills");
+    expect(selectArg()).toHaveProperty("email", false);
+  });
+
+  it("ロールは社員のロール（employee.role_id）から読む", async () => {
+    mockEmployeeFindFirst.mockResolvedValue(row as never);
+
+    const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
+
+    expect(selectArg()).toHaveProperty("role", { select: { name: true } });
+    expect(selectArg()).not.toHaveProperty("user");
+    expect(result?.role).toBe("employee");
   });
 
   it("存在しない・論理削除済みの場合、nullを返す", async () => {
     mockEmployeeFindFirst.mockResolvedValue(null);
 
-    expect(await employeeQueryRepository.findDetail(999, ALL)).toBeNull();
+    expect(await employeeQueryRepository.findDetail(999, ALL, true)).toBeNull();
   });
 });
 
@@ -634,6 +661,40 @@ describe("findList", () => {
     await employeeQueryRepository.findList({ ...base, joinedMonth: month });
 
     expect(whereArg()).toMatchObject({ joinDate: { gte: new Date(start), lt: new Date(end) } });
+  });
+});
+
+describe("employeeAccessSettingRepository.findByUserId", () => {
+  it("DBの範囲（NONE・OWN・ALL）を、コードの範囲（none・own・all）にして返す", async () => {
+    mockAccessSettingFindUnique.mockResolvedValue({
+      userId: 3,
+      basicEdit: "NONE",
+      previousFamilyView: "OWN",
+      previousFamilyEdit: "NONE",
+      contactView: "ALL",
+      contactEdit: "OWN",
+      projectHistoryView: "ALL",
+      projectHistoryEdit: "ALL",
+    } as never);
+
+    const setting = await employeeAccessSettingRepository.findByUserId(3);
+
+    expect(mockAccessSettingFindUnique).toHaveBeenCalledWith({ where: { userId: 3 } });
+    expect(setting).toEqual({
+      basicEdit: "none",
+      previousFamilyView: "own",
+      previousFamilyEdit: "none",
+      contactView: "all",
+      contactEdit: "own",
+      projectHistoryView: "all",
+      projectHistoryEdit: "all",
+    });
+  });
+
+  it("設定の行が無いアカウントは、既定値（閲覧は本人・編集は不可）を返す", async () => {
+    mockAccessSettingFindUnique.mockResolvedValue(null);
+
+    expect(await employeeAccessSettingRepository.findByUserId(99)).toEqual(DEFAULT_ACCESS_SETTING);
   });
 });
 

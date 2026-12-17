@@ -5,7 +5,11 @@ import {
   getEmployeeDetail,
   getEmployeeList,
 } from "./service";
-import { employeeRepository, employeeQueryRepository, } from "./repository";
+import {
+  employeeRepository,
+  employeeQueryRepository,
+  employeeAccessSettingRepository,
+} from "./repository";
 import type {
   createEmployeeRoute,
   updateEmployeeRoute,
@@ -34,6 +38,7 @@ export const createEmployeeController: RouteHandler<
     const result = await createEmployee(
       employeeRepository,
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       toActor(user),
       body);
     if (result.code === "SUCCESS") {
@@ -63,6 +68,7 @@ export const updateEmployeeController: RouteHandler<
     const result = await updateEmployee(
       employeeRepository,
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       toActor(user),
       employeeId,
       body,
@@ -92,14 +98,10 @@ export const getEmployeeListController: RouteHandler<
   typeof getEmployeeListRoute, AuthEnv
 > = async (c) => {
   const query = c.req.valid("query");
-  const user = c.get("user");
 
   try {
-    const result = await getEmployeeList(employeeQueryRepository, toActor(user), query);
-    if (result.code === "SUCCESS") {
-      return c.json(result.page, 200);
-    }
-    return c.json({ error: "この操作を行う権限がありません" }, 403);
+    const result = await getEmployeeList(employeeQueryRepository, query);
+    return c.json(result.page, 200);
   } catch (error: unknown) {
     console.error(error);
     return c.json({ error: "サーバーエラーが発生しました" }, 500);
@@ -115,14 +117,12 @@ export const getEmployeeDetailController: RouteHandler<
   try {
     const result = await getEmployeeDetail(
       employeeQueryRepository,
+      employeeAccessSettingRepository,
       toActor(user),
       employeeId,);
 
     if (result.code === "SUCCESS") {
       return c.json(result.detail, 200);
-    }
-    if (result.code === "FORBIDDEN") {
-      return c.json({ error: "この操作を行う権限がありません" }, 403);
     }
     return c.json({ error: "社員が見つかりません" }, 404);
 

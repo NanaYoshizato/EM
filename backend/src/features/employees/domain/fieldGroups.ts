@@ -1,30 +1,33 @@
 import type { EmployeeDetail, FieldGroup, NewEmployeeInput } from "./types";
 
-/** 
+/**
  * 項目がどのまとまりに属するか（権限の判定に使う）
- * PERMISSION_TABLEのemployee.○○の値を項目に設定
+ * 社員アクセス設定の列（basic_edit・contact_viewなど）のまとまりを項目に設定
  *  */
 export const FIELD_GROUPS: Record<keyof NewEmployeeInput, FieldGroup> = {
-    // 公開（一覧に出る項目）
-    name: "public",
-    furigana: "public",
-    specialty: "public",
-    skills: "public",
-    joinDate: "public",
-
-    // 基本情報
+    // 基本情報（一覧に出る項目を含む）
+    name: "basic",
+    furigana: "basic",
+    specialty: "basic",
+    skills: "basic",
+    joinDate: "basic",
     workStatus: "basic",
     trainingEndDate: "basic",
     gitHub: "basic",
-    previousCompany1Name: "basic",
-    previousCompany1StartDate: "basic",
-    previousCompany1EndDate: "basic",
-    previousCompany2Name: "basic",
-    previousCompany2StartDate: "basic",
-    previousCompany2EndDate: "basic",
-    previousCompany3Name: "basic",
-    previousCompany3StartDate: "basic",
-    previousCompany3EndDate: "basic",
+
+    // 前職・家族
+    previousCompany1Name: "previousFamily",
+    previousCompany1StartDate: "previousFamily",
+    previousCompany1EndDate: "previousFamily",
+    previousCompany2Name: "previousFamily",
+    previousCompany2StartDate: "previousFamily",
+    previousCompany2EndDate: "previousFamily",
+    previousCompany3Name: "previousFamily",
+    previousCompany3StartDate: "previousFamily",
+    previousCompany3EndDate: "previousFamily",
+    hasSpouse: "previousFamily",
+    hasChildren: "previousFamily",
+    hasDependents: "previousFamily",
 
     // 連絡先
     email: "contact",
@@ -40,7 +43,7 @@ export const FIELD_GROUPS: Record<keyof NewEmployeeInput, FieldGroup> = {
     emergencyContactPhone: "contact",
 
     // 案件履歴
-    projects: "projects",
+    projects: "projectHistory",
 
     // 機密情報
     myNumber: "confidential",
@@ -49,22 +52,22 @@ export const FIELD_GROUPS: Record<keyof NewEmployeeInput, FieldGroup> = {
     basicPensionNumber: "confidential",
     weeklyWorkHours: "confidential",
     monthlyEstimatedSalary: "confidential",
-    hasSpouse: "confidential",
-    hasChildren: "confidential",
-    hasDependents: "confidential",
 };
 
-/** まとまりの守りの強さ */
-export const GROUP_LEVELS: Record<FieldGroup, number> = {
-    public: 0,
-    basic: 1,
-    projects: 1,
-    contact: 2,
-    confidential: 3,
+/** まとまりの呼び名 */
+export const FIELD_GROUP_LABELS: Record<FieldGroup, string> = {
+    basic: "基本情報",
+    previousFamily: "前職・家族",
+    contact: "連絡先",
+    projectHistory: "案件履歴",
+    confidential: "機密情報",
 };
 
-export const DETAIL_FIELD_GROUPS: Record<keyof EmployeeDetail, FieldGroup> = {
+/** まとまりの一覧 */
+export const FIELD_GROUP_NAMES = Object.keys(FIELD_GROUP_LABELS) as FieldGroup[];
+
+/** 詳細の項目がどのまとまりに属するか（ロールはまとまりではなく、ロールを編集できる人にだけ返す） */
+export const DETAIL_FIELD_GROUPS: Record<Exclude<keyof EmployeeDetail, "role">, FieldGroup> = {
     ...FIELD_GROUPS,
-    employeeCode: "public",
-    role: "basic",
+    employeeCode: "basic",
 };

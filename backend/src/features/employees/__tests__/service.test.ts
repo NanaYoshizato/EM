@@ -20,12 +20,15 @@ import {
   InvalidSkillIdError,
 } from "../domain/employee";
 import type {
+  EmployeeAccessSetting,
+  EmployeeAccessSettingRepository,
   EmployeeDetail,
   EmployeeQueryRepository,
   EmployeeRepository,
   FieldGroup,
 } from "../domain/types";
 import type { Actor } from "@/constants/permissions";
+import { DEFAULT_ACCESS_SETTING } from "../domain/accessSetting";
 
 /** 操作する人（既存のテストは、権限で止まらない管理者で行う） */
 const admin: Actor = { userId: 1, role: "admin", employeeId: 1, firebaseUid: "uid-admin" };
@@ -38,6 +41,11 @@ const employee: Actor = { userId: 5, role: "employee", employeeId: 5, firebaseUi
 const queryRepository = {
   findDetail: vi.fn<EmployeeQueryRepository["findDetail"]>(),
   findList: vi.fn<EmployeeQueryRepository["findList"]>(),
+};
+
+/** テスト用の社員アクセス設定の読み取りリポジトリ（ポートを満たす偽物） */
+const accessSettingRepository = {
+  findByUserId: vi.fn<EmployeeAccessSettingRepository["findByUserId"]>(),
 };
 
 /** 保存後に読み直した社員詳細 */
@@ -84,6 +92,7 @@ beforeEach(() => {
   // clearAllMocksは前のテストで設定した動き（mockRejectedValue等）を消さないので、毎回戻す
   repository.update.mockResolvedValue(undefined);
   queryRepository.findDetail.mockResolvedValue(savedDetail);
+  accessSettingRepository.findByUserId.mockResolvedValue(DEFAULT_ACCESS_SETTING);
 });
 
 describe("createEmployee", () => {
@@ -91,7 +100,7 @@ describe("createEmployee", () => {
     repository.findLastEmployeeCode.mockResolvedValue("EMP005");
     repository.insert.mockResolvedValue(6);
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({ code: "SUCCESS", employeeId: 6, detail: savedDetail });
     const saved = repository.insert.mock.calls[0]![0];
@@ -104,7 +113,7 @@ describe("createEmployee", () => {
   it("メールアドレス重複時に結果値として返す", async () => {
     repository.insert.mockRejectedValue(new DuplicateFieldError("email"));
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({
       code: "DUPLICATE_EMAIL",
@@ -115,7 +124,7 @@ describe("createEmployee", () => {
   it("マイナンバー重複時に結果値として返す", async () => {
     repository.insert.mockRejectedValue(new DuplicateFieldError("myNumber"));
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({
       code: "DUPLICATE_MY_NUMBER",
@@ -127,7 +136,7 @@ describe("createEmployee", () => {
   it("存在しないskillIdの場合、結果値として返す", async () => {
     repository.insert.mockRejectedValue(new InvalidSkillIdError());
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({
       code: "INVALID_SKILL_ID",
@@ -136,7 +145,7 @@ describe("createEmployee", () => {
   });
 
   it("スキルが重複している場合、DBに保存せずに結果値を返す", async () => {
-    const result = await createEmployee(repository, queryRepository, admin, {
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, {
       ...baseInput,
       skills: [
         { skillId: 1, years: 1 },
@@ -152,7 +161,7 @@ describe("createEmployee", () => {
   });
 
   it("案件履歴の日付が不正な場合、DBに保存せずに結果値を返す", async () => {
-    const result = await createEmployee(repository, queryRepository, admin, {
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, {
       ...baseInput,
       projects: [
         {
@@ -182,7 +191,7 @@ describe("createEmployee", () => {
       .mockRejectedValueOnce(new DuplicateFieldError("employeeCode"))
       .mockResolvedValueOnce(3);
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({ code: "SUCCESS", employeeId: 3, detail: savedDetail });
     expect(repository.insert.mock.calls[1]![0].employeeCode).toBe("EMP003");
@@ -191,7 +200,7 @@ describe("createEmployee", () => {
   it("社員コードの衝突が上限回数を超えたら諦めて結果値を返す", async () => {
     repository.insert.mockRejectedValue(new DuplicateFieldError("employeeCode"));
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({
       code: "DUPLICATE_EMPLOYEE_CODE",
@@ -203,7 +212,7 @@ describe("createEmployee", () => {
   it("想定外のエラーはそのまま投げる（controllerで500になる）", async () => {
     repository.findLastEmployeeCode.mockRejectedValue(new Error("DB接続エラー"));
 
-    await expect(createEmployee(repository, queryRepository, admin, baseInput)).rejects.toThrow(
+    await expect(createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput)).rejects.toThrow(
       "DB接続エラー",
     );
   });
@@ -213,21 +222,29 @@ describe("createEmployee — 保存後の読み直し", () => {
   /** findDetailに渡した「読めるまとまり」 */
   const requestedGroups = () => [...(queryRepository.findDetail.mock.calls[0]?.[1] ?? [])].sort();
 
-  it("保存したidで、登録した人が読めるまとまりだけ読み直す（管理者は5つすべて）", async () => {
+  it("保存したidで、登録した人が閲覧できるまとまりだけ読み直す（管理者は5つすべてとロール）", async () => {
     repository.insert.mockResolvedValue(6);
 
-    await createEmployee(repository, queryRepository, admin, baseInput);
+    await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
-    expect(queryRepository.findDetail).toHaveBeenCalledWith(6, expect.any(Set));
-    expect(requestedGroups()).toEqual(["basic", "confidential", "contact", "projects", "public"]);
+    expect(queryRepository.findDetail).toHaveBeenCalledWith(6, expect.any(Set), true);
+    expect(requestedGroups()).toEqual(["basic", "confidential", "contact", "previousFamily", "projectHistory"]);
   });
 
-  it("システム管理者が登録した場合、機密は読み直さない（応答では機密がnullになる）", async () => {
+  it("システム管理者が登録した場合、機密とロールは読み直さない（応答ではnullになる）", async () => {
     repository.insert.mockResolvedValue(6);
 
-    await createEmployee(repository, queryRepository, systemAdmin, baseInput);
+    await createEmployee(repository, queryRepository, accessSettingRepository, systemAdmin, baseInput);
 
-    expect(requestedGroups()).toEqual(["basic", "contact", "projects", "public"]);
+    expect(queryRepository.findDetail).toHaveBeenCalledWith(6, expect.any(Set), false);
+    expect(requestedGroups()).toEqual(["basic", "contact", "previousFamily", "projectHistory"]);
+  });
+
+  it("社員アクセス設定は1回だけ読む（読み直しでは読まない）", async () => {
+    await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
+
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledTimes(1);
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledWith(1);
   });
 
   it("読み直しに失敗しても、登録は成功として返す（詳細はnull）", async () => {
@@ -235,7 +252,7 @@ describe("createEmployee — 保存後の読み直し", () => {
     repository.insert.mockResolvedValue(6);
     queryRepository.findDetail.mockRejectedValue(new Error("DB接続エラー"));
 
-    const result = await createEmployee(repository, queryRepository, admin, baseInput);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(result).toEqual({ code: "SUCCESS", employeeId: 6, detail: null });
     vi.mocked(console.error).mockRestore();
@@ -244,13 +261,13 @@ describe("createEmployee — 保存後の読み直し", () => {
   it("登録できなかった場合は読み直さない", async () => {
     repository.insert.mockRejectedValue(new DuplicateFieldError("email"));
 
-    await createEmployee(repository, queryRepository, admin, baseInput);
+    await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
     expect(queryRepository.findDetail).not.toHaveBeenCalled();
   });
 
   it("権限が無い場合は読み直さない", async () => {
-    await createEmployee(repository, queryRepository, sales, baseInput);
+    await createEmployee(repository, queryRepository, accessSettingRepository, sales, baseInput);
 
     expect(queryRepository.findDetail).not.toHaveBeenCalled();
   });
@@ -262,9 +279,9 @@ describe("updateEmployee — 保存後の読み直し", () => {
   });
 
   it("更新した社員のidで読み直して返す", async () => {
-    const result = await updateEmployee(repository, queryRepository, admin, 1, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
 
-    expect(queryRepository.findDetail).toHaveBeenCalledWith(1, expect.any(Set));
+    expect(queryRepository.findDetail).toHaveBeenCalledWith(1, expect.any(Set), true);
     expect(result).toEqual({ code: "SUCCESS", detail: savedDetail });
     // 更新した人のUIDを、更新者として渡す
     expect(repository.update.mock.calls[0]![1]).toBe("uid-admin");
@@ -273,7 +290,7 @@ describe("updateEmployee — 保存後の読み直し", () => {
   it("社員が見つからない場合は読み直さない", async () => {
     repository.findById.mockResolvedValue(null);
 
-    await updateEmployee(repository, queryRepository, admin, 999, { name: "山田花子" });
+    await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 999, { name: "山田花子" });
 
     expect(queryRepository.findDetail).not.toHaveBeenCalled();
   });
@@ -285,7 +302,7 @@ describe("updateEmployee", () => {
   });
 
   it("DBから読み込む→変更→DBに保存する", async () => {
-    const result = await updateEmployee(repository, queryRepository, admin, 1, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
 
     expect(result).toEqual({ code: "SUCCESS", detail: savedDetail });
     expect(repository.findById).toHaveBeenCalledWith(1);
@@ -298,7 +315,7 @@ describe("updateEmployee", () => {
       .mockRejectedValueOnce(new ConcurrentUpdateError())
       .mockResolvedValueOnce(undefined);
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
 
     expect(result).toEqual({ code: "SUCCESS", detail: savedDetail });
     expect(repository.findById).toHaveBeenCalledTimes(2);
@@ -307,7 +324,7 @@ describe("updateEmployee", () => {
   it("やり直しても衝突が続く場合、上限回数で諦めてCONFLICTを返す", async () => {
     repository.update.mockRejectedValue(new ConcurrentUpdateError());
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
 
     expect(result).toEqual({
       code: "CONFLICT",
@@ -322,7 +339,7 @@ describe("updateEmployee", () => {
       .mockResolvedValueOnce(null);
     repository.update.mockRejectedValueOnce(new ConcurrentUpdateError());
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
 
     expect(result).toEqual({ code: "NOT_FOUND" });
   });
@@ -330,7 +347,7 @@ describe("updateEmployee", () => {
   it("存在しない社員の場合、NOT_FOUNDを返し更新しない", async () => {
     repository.findById.mockResolvedValue(null);
 
-    const result = await updateEmployee(repository, queryRepository, admin, 999, { name: "山田花子" });
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 999, { name: "山田花子" });
 
     expect(result).toEqual({ code: "NOT_FOUND" });
     expect(repository.update).not.toHaveBeenCalled();
@@ -353,7 +370,7 @@ describe("updateEmployee", () => {
       }),
     );
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, {
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, {
       previousCompany1EndDate: "2020-01-01",
     });
 
@@ -367,7 +384,7 @@ describe("updateEmployee", () => {
   it("マイナンバー重複時に結果値として返す", async () => {
     repository.update.mockRejectedValue(new DuplicateFieldError("myNumber"));
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, {
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, {
       myNumber: "123456789012",
     });
 
@@ -380,7 +397,7 @@ describe("updateEmployee", () => {
   it("存在しないskillIdの場合、結果値として返す", async () => {
     repository.update.mockRejectedValue(new InvalidSkillIdError());
 
-    const result = await updateEmployee(repository, queryRepository, admin, 1, {
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, {
       skills: [{ skillId: 999, years: 1 }],
     });
 
@@ -391,7 +408,7 @@ describe("updateEmployee", () => {
   });
 
   it("スキルが重複している場合、DBに保存せずに結果値を返す", async () => {
-    const result = await updateEmployee(repository, queryRepository, admin, 1, {
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, {
       skills: [
         { skillId: 2, years: 1 },
         { skillId: 2, years: 2 },
@@ -415,46 +432,84 @@ describe("createEmployee — 権限", () => {
     ["メンター", "FORBIDDEN", mentor, baseInput],
     ["一般社員", "FORBIDDEN", employee, baseInput],
   ])("%s が登録すると %s", async (_, expected, actor, data) => {
-    const result = await createEmployee(repository, queryRepository, actor, data);
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, actor, data);
 
     expect(result.code).toBe(expected);
   });
 
   it("権限が無い場合、DBを読む前に止める", async () => {
-    await createEmployee(repository, queryRepository, sales, baseInput);
+    await createEmployee(repository, queryRepository, accessSettingRepository, sales, baseInput);
 
+    expect(accessSettingRepository.findByUserId).not.toHaveBeenCalled();
     expect(repository.findLastEmployeeCode).not.toHaveBeenCalled();
     expect(repository.insert).not.toHaveBeenCalled();
   });
 });
 
 describe("updateEmployee — 権限", () => {
+  /** 連絡先・前職と家族・案件履歴を全員分編集できる設定 */
+  const editsAll: EmployeeAccessSetting = {
+    ...DEFAULT_ACCESS_SETTING,
+    basicEdit: "all",
+    previousFamilyEdit: "all",
+    contactEdit: "all",
+    projectHistoryEdit: "all",
+  };
+  /** 連絡先・前職と家族・案件履歴を本人の分だけ編集できる設定 */
+  const editsOwn: EmployeeAccessSetting = {
+    ...DEFAULT_ACCESS_SETTING,
+    basicEdit: "own",
+    previousFamilyEdit: "own",
+    contactEdit: "own",
+    projectHistoryEdit: "own",
+  };
+
   beforeEach(() => {
     repository.findById.mockResolvedValue(storedEmployee());
   });
 
-  it.each<[string, string, Actor, UpdateEmployeeInput]>([
-    ["管理者・機密", "SUCCESS", admin, { myNumber: "123456789012" }],
-    ["システム管理者・公開の項目", "SUCCESS", systemAdmin, { name: "山田花子" }],
-    ["システム管理者・基本情報", "SUCCESS", systemAdmin, { workStatus: "WORKING" }],
-    ["システム管理者・連絡先", "SUCCESS", systemAdmin, { postalCode: "1000001" }],
-    ["システム管理者・案件履歴", "SUCCESS", systemAdmin, { projects: [] }],
-    ["システム管理者・機密", "FORBIDDEN", systemAdmin, { myNumber: "123456789012" }],
-    ["システム管理者・公開の項目と機密", "FORBIDDEN", systemAdmin, { name: "山田花子", myNumber: "123456789012" }],
-    ["営業・公開の項目", "FORBIDDEN", sales, { name: "山田花子" }],
-    ["営業・案件履歴（要確認）", "FORBIDDEN", sales, { projects: [] }],
-    ["メンター・公開の項目", "FORBIDDEN", mentor, { name: "山田花子" }],
-    ["一般社員・公開の項目（要確認）", "FORBIDDEN", employee, { name: "山田花子" }],
-    ["一般社員・基本情報（要確認）", "FORBIDDEN", employee, { workStatus: "WORKING" }],
-    ["一般社員・連絡先（要確認）", "FORBIDDEN", employee, { postalCode: "1000001" }],
-  ])("%s を更新すると %s", async (_, expected, actor, data) => {
-    const result = await updateEmployee(repository, queryRepository, actor, 1, data);
+  it.each<[string, string, Actor, EmployeeAccessSetting, UpdateEmployeeInput]>([
+    ["管理者・機密", "SUCCESS", admin, DEFAULT_ACCESS_SETTING, { salaryAccount: "口座" }],
+    ["システム管理者・基本情報", "SUCCESS", systemAdmin, DEFAULT_ACCESS_SETTING, { workStatus: "WORKING" }],
+    ["システム管理者・前職と家族", "SUCCESS", systemAdmin, DEFAULT_ACCESS_SETTING, { hasSpouse: true }],
+    ["システム管理者・連絡先", "SUCCESS", systemAdmin, DEFAULT_ACCESS_SETTING, { postalCode: "1000001" }],
+    ["システム管理者・案件履歴", "SUCCESS", systemAdmin, DEFAULT_ACCESS_SETTING, { projects: [] }],
+    ["システム管理者・機密", "FORBIDDEN", systemAdmin, DEFAULT_ACCESS_SETTING, { salaryAccount: "口座" }],
+    ["システム管理者・基本情報と機密", "FORBIDDEN", systemAdmin, DEFAULT_ACCESS_SETTING, { name: "山田花子", salaryAccount: "口座" }],
+    ["設定が既定値（編集は不可）・基本情報", "FORBIDDEN", mentor, DEFAULT_ACCESS_SETTING, { name: "山田花子" }],
+    ["設定が全員・基本情報", "SUCCESS", mentor, editsAll, { name: "山田花子" }],
+    ["設定が全員・前職と家族", "SUCCESS", sales, editsAll, { previousCompany1Name: "前職A" }],
+    ["設定が全員・連絡先", "SUCCESS", sales, editsAll, { postalCode: "1000001" }],
+    ["設定が全員・案件履歴", "SUCCESS", sales, editsAll, { projects: [] }],
+    ["設定が全員でも機密は不可", "FORBIDDEN", sales, editsAll, { salaryAccount: "口座" }],
+    ["設定が本人・他人の連絡先", "FORBIDDEN", employee, editsOwn, { postalCode: "1000001" }],
+  ])("%s を更新すると %s", async (_, expected, actor, setting, data) => {
+    accessSettingRepository.findByUserId.mockResolvedValue(setting);
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, actor, 1, data);
 
     expect(result.code).toBe(expected);
   });
 
-  it("権限が無い場合、DBを読む前に止める", async () => {
-    await updateEmployee(repository, queryRepository, systemAdmin, 1, { myNumber: "123456789012" });
+  it("設定が本人なら、自分の社員は編集できる", async () => {
+    accessSettingRepository.findByUserId.mockResolvedValue(editsOwn);
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, employee, 5, {
+      postalCode: "1000001",
+      projects: [],
+    });
+
+    expect(result.code).toBe("SUCCESS");
+  });
+
+  it("ログインした人の設定を読んで判定する", async () => {
+    await updateEmployee(repository, queryRepository, accessSettingRepository, mentor, 1, { name: "山田花子" });
+
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledWith(4);
+  });
+
+  it("権限が無い場合、社員を読む前に止める", async () => {
+    await updateEmployee(repository, queryRepository, accessSettingRepository, systemAdmin, 1, { salaryAccount: "口座" });
 
     expect(repository.findById).not.toHaveBeenCalled();
     expect(repository.update).not.toHaveBeenCalled();
@@ -465,43 +520,58 @@ describe("getEmployeeDetail — 権限", () => {
   const detail = { name: "山田太郎" } as EmployeeDetail;
   /** 本人以外の社員のid */
   const otherId = 9;
+  /** 閲覧をすべて全員にした設定 */
+  const viewsAll: EmployeeAccessSetting = {
+    ...DEFAULT_ACCESS_SETTING,
+    previousFamilyView: "all",
+    contactView: "all",
+    projectHistoryView: "all",
+  };
 
   beforeEach(() => {
     queryRepository.findDetail.mockResolvedValue(detail);
   });
 
-  /** findDetailに渡した「読めるまとまり」 */
+  /** findDetailに渡した「閲覧できるまとまり」 */
   const requestedGroups = () => [...(queryRepository.findDetail.mock.calls[0]?.[1] ?? [])].sort();
 
-  it.each<[string, Actor, number, FieldGroup[]]>([
-    ["管理者", admin, otherId, ["basic", "confidential", "contact", "projects", "public"]],
-    ["システム管理者", systemAdmin, otherId, ["basic", "contact", "projects", "public"]],
-    ["一般社員（本人）", employee, 5, ["basic", "contact", "projects", "public"]],
-    ["一般社員（他人）は公開の項目だけ", employee, otherId, ["public"]],
-    ["メンター（他人）は公開の項目だけ", mentor, otherId, ["public"]],
-    ["社員が紐づいていないアカウントは公開の項目だけ", { userId: 6, role: "employee", employeeId: null, firebaseUid: "uid-6" }, otherId, ["public"]],
-  ])("%s は読めるまとまりだけをDBから読む", async (_, actor, employeeId, groups) => {
-    const result = await getEmployeeDetail(queryRepository, actor, employeeId);
+  it.each<[string, Actor, EmployeeAccessSetting, number, FieldGroup[]]>([
+    ["管理者", admin, DEFAULT_ACCESS_SETTING, otherId, ["basic", "confidential", "contact", "previousFamily", "projectHistory"]],
+    ["システム管理者", systemAdmin, DEFAULT_ACCESS_SETTING, otherId, ["basic", "contact", "previousFamily", "projectHistory"]],
+    ["設定が既定値（本人）・自分", employee, DEFAULT_ACCESS_SETTING, 5, ["basic", "confidential", "contact", "previousFamily", "projectHistory"]],
+    ["設定が既定値（本人）・他人は基本情報だけ", employee, DEFAULT_ACCESS_SETTING, otherId, ["basic"]],
+    ["営業・他人は基本情報だけ", sales, DEFAULT_ACCESS_SETTING, otherId, ["basic"]],
+    ["設定が全員・他人は機密以外", mentor, viewsAll, otherId, ["basic", "contact", "previousFamily", "projectHistory"]],
+    ["連絡先だけ全員・他人", sales, { ...DEFAULT_ACCESS_SETTING, contactView: "all" }, otherId, ["basic", "contact"]],
+    ["設定が不可・自分でも基本情報と機密だけ", employee, { ...DEFAULT_ACCESS_SETTING, previousFamilyView: "none", contactView: "none", projectHistoryView: "none" }, 5, ["basic", "confidential"]],
+    ["社員が紐づいていないアカウントは基本情報だけ", { userId: 6, role: "employee", employeeId: null, firebaseUid: "uid-6" }, DEFAULT_ACCESS_SETTING, otherId, ["basic"]],
+  ])("%s は閲覧できるまとまりだけをDBから読む", async (_, actor, setting, employeeId, groups) => {
+    accessSettingRepository.findByUserId.mockResolvedValue(setting);
+
+    const result = await getEmployeeDetail(queryRepository, accessSettingRepository, actor, employeeId);
 
     expect(result).toEqual({ code: "SUCCESS", detail });
-    expect(queryRepository.findDetail).toHaveBeenCalledWith(employeeId, expect.any(Set));
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledWith(actor.userId);
+    expect(queryRepository.findDetail).toHaveBeenCalledWith(employeeId, expect.any(Set), expect.any(Boolean));
     expect(requestedGroups()).toEqual(groups);
   });
 
-  it.each<[string, number]>([
-    ["他人", otherId],
-    ["自分", 3],
-  ])("営業は公開の項目も読めないので、%sの詳細も FORBIDDEN になり、DBを読まない", async (_, employeeId) => {
-    const result = await getEmployeeDetail(queryRepository, sales, employeeId);
+  it.each<[string, Actor, boolean]>([
+    ["管理者", admin, true],
+    ["システム管理者", systemAdmin, false],
+    ["営業", sales, false],
+    ["メンター", mentor, false],
+    ["一般社員", employee, false],
+  ])("ロールは編集できる人にだけ返す（%s は %s）", async (_, actor, readsRole) => {
+    await getEmployeeDetail(queryRepository, accessSettingRepository, actor, otherId);
 
-    expect(result.code).toBe("FORBIDDEN");
-    expect(queryRepository.findDetail).not.toHaveBeenCalled();
+    expect(queryRepository.findDetail.mock.calls[0]?.[2]).toBe(readsRole);
   });
 
   it("存在しない・論理削除済みの社員は NOT_FOUND", async () => {
     queryRepository.findDetail.mockResolvedValue(null);
 
-    const result = await getEmployeeDetail(queryRepository, admin, 999);
+    const result = await getEmployeeDetail(queryRepository, accessSettingRepository, admin, 999);
 
     expect(result.code).toBe("NOT_FOUND");
   });
@@ -529,7 +599,7 @@ describe("getEmployeeList", () => {
   });
 
   it("指定が無ければ、入社年月の新しい順・1ページ目・12件で読む", async () => {
-    await getEmployeeList(queryRepository, admin, queryOf());
+    await getEmployeeList(queryRepository, queryOf());
 
     expect(conditionArg()).toEqual({
       employeeCode: undefined,
@@ -547,7 +617,6 @@ describe("getEmployeeList", () => {
   it("クエリの名前を検索条件の名前に置き換え、スキルIDは数値の配列にする", async () => {
     await getEmployeeList(
       queryRepository,
-      admin,
       queryOf({
         employeeCode: "EMP",
         name: "やまだ",
@@ -575,7 +644,7 @@ describe("getEmployeeList", () => {
   it("ページ情報を付けて返す（該当25件・12件ずつなら3ページ）", async () => {
     queryRepository.findList.mockResolvedValue({ items: [item], total: 25 });
 
-    const result = await getEmployeeList(queryRepository, admin, queryOf({ page: "3" }));
+    const result = await getEmployeeList(queryRepository, queryOf({ page: "3" }));
 
     expect(result).toEqual({
       code: "SUCCESS",
@@ -586,7 +655,7 @@ describe("getEmployeeList", () => {
   it("件数とページがずれても（最後のページより後を指定しても）エラーにせず、空の一覧を返す", async () => {
     queryRepository.findList.mockResolvedValue({ items: [], total: 13 });
 
-    const result = await getEmployeeList(queryRepository, admin, queryOf({ page: "3" }));
+    const result = await getEmployeeList(queryRepository, queryOf({ page: "3" }));
 
     expect(result).toEqual({
       code: "SUCCESS",
@@ -597,7 +666,7 @@ describe("getEmployeeList", () => {
   it("該当が0件でも総ページ数は1", async () => {
     queryRepository.findList.mockResolvedValue({ items: [], total: 0 });
 
-    const result = await getEmployeeList(queryRepository, admin, queryOf());
+    const result = await getEmployeeList(queryRepository, queryOf());
 
     expect(result).toEqual({
       code: "SUCCESS",
@@ -609,42 +678,21 @@ describe("getEmployeeList", () => {
     ["日本時間で月の初日の0時（UTCではまだ前月）", "2026-11-30T15:00:00Z", "2026-12"],
     ["日本時間で月末の23時59分", "2026-11-30T14:59:00Z", "2026-11"],
   ])("今月入社（monthly=true）は、%sでも日本時間の月で絞り込む", async (_, now, month) => {
-    await getEmployeeList(queryRepository, admin, queryOf({ monthly: "true" }), new Date(now));
+    await getEmployeeList(queryRepository, queryOf({ monthly: "true" }), new Date(now));
 
     expect(conditionArg()?.joinedMonth).toBe(month);
   });
 
   it("monthly=falseなら入社月で絞り込まない", async () => {
-    await getEmployeeList(queryRepository, admin, queryOf({ monthly: "false" }));
+    await getEmployeeList(queryRepository, queryOf({ monthly: "false" }));
 
     expect(conditionArg()?.joinedMonth).toBeUndefined();
   });
 
-  it.each<[string, Actor]>([
-    ["システム管理者", systemAdmin],
-    ["メンター", mentor],
-    ["一般社員", employee],
-  ])("%s も一覧を見られる", async (_, actor) => {
-    const result = await getEmployeeList(queryRepository, actor, queryOf());
+  it("権限の判定をしない（稼働ステータスでの絞り込みも、誰でもできる）", async () => {
+    const result = await getEmployeeList(queryRepository, queryOf({ workStatusFilter: "WAITING" }));
 
     expect(result.code).toBe("SUCCESS");
-  });
-
-  it("営業は公開の項目も読めないので FORBIDDEN になり、DBを読まない", async () => {
-    const result = await getEmployeeList(queryRepository, sales, queryOf());
-
-    expect(result.code).toBe("FORBIDDEN");
-    expect(queryRepository.findList).not.toHaveBeenCalled();
-  });
-
-  it.each<[string, string, Actor]>([
-    ["管理者", "SUCCESS", admin],
-    ["システム管理者", "SUCCESS", systemAdmin],
-    ["メンター", "FORBIDDEN", mentor],
-    ["一般社員", "FORBIDDEN", employee],
-  ])("稼働ステータスでの絞り込みは、%s なら %s（稼働状況は公開していないため）", async (_, expected, actor) => {
-    const result = await getEmployeeList(queryRepository, actor, queryOf({ workStatusFilter: "WAITING" }));
-
-    expect(result.code).toBe(expected);
+    expect(conditionArg()?.workStatus).toBe("WAITING");
   });
 });

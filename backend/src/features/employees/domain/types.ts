@@ -4,6 +4,7 @@
 
 import type { Employee, ProjectHistory } from "./employee";
 import type { RoleName } from "@/constants/roles";
+import type { Scope } from "@/constants/permissions";
 
 export type Gender = "MALE" | "FEMALE" | "OTHER";
 export type Specialty = "FE" | "BE" | "UNDECIDED";
@@ -146,7 +147,24 @@ export type EmployeeRepository = {
 /**
  * 社員情報の権限の区分
  */
-export type FieldGroup = "public" | "basic" | "contact" | "projects" | "confidential";
+export type FieldGroup = "basic" | "previousFamily" | "contact" | "projectHistory" | "confidential";
+
+/** 社員アクセス設定（アカウントごとに、まとまりを閲覧・編集できる範囲） */
+export type EmployeeAccessSetting = {
+	basicEdit: Scope;
+	previousFamilyView: Scope;
+	previousFamilyEdit: Scope;
+	contactView: Scope;
+	contactEdit: Scope;
+	projectHistoryView: Scope;
+	projectHistoryEdit: Scope;
+};
+
+/** 社員アクセス設定の読み取り専用ポート（実装はrepository.ts） */
+export type EmployeeAccessSettingRepository = {
+	/** アカウントの設定（行が無ければ既定値） */
+	findByUserId(userId: number): Promise<EmployeeAccessSetting>;
+};
 
 
 type OrNull<T> = { [K in keyof T]-?: Exclude<T[K], undefined> | null };
@@ -168,16 +186,16 @@ export type ProjectHistoryDetail = {
  * 社員詳細（POSTの型をGET用に作りかえる。応答の型と合わせるため、配列はreadonlyにしない）
  */
 export type EmployeeDetail  = {
-	// 公開の項目（必ず読むのでnullにならない）
+	// 基本情報の項目（全員が読めるのでnullにならない）
 	employeeCode: string;
 	name: string;
 	specialty: Specialty;
 	skills: { skillId: number; name: string; years: number }[];
-	role: RoleName | null; //入社前社員の登録をするためnullを許容
+	role: RoleName | null; // ロールを編集できる人（管理者）にだけ返す
 	projects: ProjectHistoryDetail[] | null;
 } & OrNull<Omit<ProfileInput, "name" | "specialty">>;
 
-/** 社員一覧の1件（公開の項目だけ） */
+/** 社員一覧の1件（基本情報の一部） */
 export type EmployeeListItem = {
 	employeeId: number;
 	employeeCode: string;
@@ -205,9 +223,9 @@ export type EmployeeListCondition = {
 export type EmployeeQueryRepository = {
 	/**
 	 * 社員詳細（存在しない・論理削除済みならnull）。
-	 * groupsにあるまとまりの列だけをDBから読み、それ以外のまとまりの項目はnullで返す（公開の項目は必ず読む）
+	 * groupsにあるまとまりの列だけをDBから読み、それ以外のまとまりの項目はnullで返す（基本情報は必ず読む）。ロールはreadsRoleのときだけ読む
 	 */
-	findDetail(employeeId: number, groups: Set<FieldGroup>): Promise<EmployeeDetail | null>;
+	findDetail(employeeId: number, groups: Set<FieldGroup>, readsRole: boolean): Promise<EmployeeDetail | null>;
 	/** 社員一覧（論理削除済みを除く）。該当件数と、指定したページの社員を返す */
 	findList(condition: EmployeeListCondition): Promise<{ items: EmployeeListItem[]; total: number }>;
 };

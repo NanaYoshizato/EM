@@ -10,25 +10,16 @@ export type Actor = {
 
 /**
  * 権限の範囲
- * all=○ 全員分 ／ assigned=△ 担当者のみ ／ own=自 自分のみ ／ none=× 不可
+ * all=全員 ／ own=本人 ／ none=不可
  */
-export type Scope = "all" | "assigned" | "own" | "none";
+export type Scope = "all" | "own" | "none";
 
-// 社員情報の権限表を写したもの（1行＝表の1行）。「要確認」のマスは、決まるまで none にしている
+// ロールで決まる権限（1行＝操作1つ）。社員情報のまとまりごとの権限は社員アクセス設定で決まる
 const PERMISSION_TABLE = {
     "employee.create": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
     "employee.delete": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
-    // 公開（一覧に出る項目）
-    "employee.public.read": { admin: "all", system_admin: "all", sales: "none", mentor: "all", employee: "all" },
-    "employee.public.write": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
-    "employee.basic.read": { admin: "all", system_admin: "all", sales: "assigned", mentor: "assigned", employee: "own" },
-    "employee.basic.write": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
-    "employee.projects.read": { admin: "all", system_admin: "all", sales: "assigned", mentor: "assigned", employee: "own" },
-    "employee.projects.write": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
-    "employee.contact.read": { admin: "all", system_admin: "all", sales: "assigned", mentor: "none", employee: "own" },
-    "employee.contact.write": { admin: "all", system_admin: "all", sales: "none", mentor: "none", employee: "none" },
-    "employee.confidential.read": { admin: "all", system_admin: "none", sales: "none", mentor: "none", employee: "none" },
-    "employee.confidential.write": { admin: "all", system_admin: "none", sales: "none", mentor: "none", employee: "none" },
+    // 社員のロール（登録後に変えられるのは管理者だけ。詳細で返すのも同じ）
+    "employee.role.edit": { admin: "all", system_admin: "none", sales: "none", mentor: "none", employee: "none" },
 } as const satisfies Record<string, Record<RoleName, Scope>>;
 
 // 権限の一覧は、表の行（キー）から作る

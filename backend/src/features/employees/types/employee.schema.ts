@@ -488,7 +488,7 @@ export const EmployeeListQuerySchema = z.object({
   /* 専門領域 */
   specialtyFilter: z.enum(Specialty).optional(),
 
-  /* 稼働ステータス（管理者・システム管理者のみ） */
+  /* 稼働ステータス */
   workStatusFilter: z.enum(WorkStatus).optional(),
 
   /* スキルID（カンマ区切り・20件まで。いずれかを持つ社員） */
@@ -522,7 +522,7 @@ export const EmployeeListQuerySchema = z.object({
 
 export type EmployeeListQuery = z.infer<typeof EmployeeListQuerySchema>;
 
-/** 社員一覧の1件（公開の項目だけ） */
+/** 社員一覧の1件（基本情報の一部） */
 const EmployeeListItemSchema = z.object({
   /* 社員ID */
   employeeId: z.number(),
@@ -601,7 +601,7 @@ const ProjectHistoryDetailSchema = z.object({
   ),
 });
 
-/** 社員詳細のレスポンス（日付は"YYYY-MM-DD"。読む権限のないまとまりの項目はnull） */
+/** 社員詳細のレスポンス（日付は"YYYY-MM-DD"。閲覧できないまとまりの項目はnull） */
 export const EmployeeDetailSchema = z.object({
   /* 社員番号 */
   employeeCode: z.string(),

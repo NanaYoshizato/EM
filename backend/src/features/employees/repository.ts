@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { Prisma, type PermissionScope } from "@prisma/client";
 import {
   ConcurrentUpdateError,
   DuplicateFieldError,
@@ -9,6 +9,8 @@ import {
   type ProjectHistory,
 } from "./domain/employee";
 import type {
+  EmployeeAccessSetting,
+  EmployeeAccessSettingRepository,
   EmployeeDetail,
   EmployeeListCondition,
   EmployeeListItem,
@@ -18,6 +20,8 @@ import type {
   EmployeeSkill,
 } from "./domain/types";
 import type { RoleName } from "@/constants/roles";
+import type { Scope } from "@/constants/permissions";
+import { DEFAULT_ACCESS_SETTING } from "./domain/accessSetting";
 import { toKatakana } from "@/lib/kana";
 
 // ----------------------
@@ -360,24 +364,24 @@ export const employeeRepository: EmployeeRepository = {
 // 読み取り：社員詳細（GET /employees/{id}）
 // ----------------------
 
-/** 公開の列（詳細では必ず読む） */
-const PUBLIC_SELECT = {
+/** 基本情報の列（詳細では必ず読む） */
+const BASIC_SELECT = {
   employeeCode: true,
   name: true,
   furigana: true,
   specialty: true,
   joinDate: true,
+  workStatus: true,
+  trainingEndDate: true,
+  gitHub: true,
   employeeSkills: {
     orderBy: { id: "asc" },
     select: { skillId: true, years: true, skill: { select: { name: true } } },
   },
 } satisfies Prisma.EmployeeSelect;
 
-/** 基本情報の列（ロール以外） */
-const BASIC_COLUMNS = {
-  workStatus: true,
-  trainingEndDate: true,
-  gitHub: true,
+/** 前職・家族の列 */
+const PREVIOUS_FAMILY_SELECT = {
   previousCompany1Name: true,
   previousCompany1StartDate: true,
   previousCompany1EndDate: true,
@@ -387,13 +391,9 @@ const BASIC_COLUMNS = {
   previousCompany3Name: true,
   previousCompany3StartDate: true,
   previousCompany3EndDate: true,
-} satisfies Prisma.EmployeeSelect;
-
-/** 基本情報の列 */
-const BASIC_SELECT = {
-  ...BASIC_COLUMNS,
-  // アカウントが削除済みかどうかと、ロール名だけ読む
-  user: { select: { isDelete: true, role: { select: { name: true } } } },
+  hasSpouse: true,
+  hasChildren: true,
+  hasDependents: true,
 } satisfies Prisma.EmployeeSelect;
 
 /** 連絡先の列 */
@@ -412,7 +412,7 @@ const CONTACT_SELECT = {
 } satisfies Prisma.EmployeeSelect;
 
 /** 案件履歴の列 */
-const PROJECTS_SELECT = {
+const PROJECT_HISTORY_SELECT = {
   projectHistories: {
     orderBy: { id: "asc" },
     select: {
@@ -441,9 +441,11 @@ const CONFIDENTIAL_SELECT = {
   basicPensionNumber: true,
   weeklyWorkHours: true,
   monthlyEstimatedSalary: true,
-  hasSpouse: true,
-  hasChildren: true,
-  hasDependents: true,
+} satisfies Prisma.EmployeeSelect;
+
+/** ロールの列（ロール名だけ読む） */
+const ROLE_SELECT = {
+  role: { select: { name: true } },
 } satisfies Prisma.EmployeeSelect;
 
 /** selectで読んだ1行の型 */
@@ -455,12 +457,15 @@ const nullsOf = <S extends object>(select: S) =>
     [K in keyof S]: null;
   };
 
-const toPublicDetail = (row: RowOf<typeof PUBLIC_SELECT>) => ({
+const toBasicDetail = (row: RowOf<typeof BASIC_SELECT>) => ({
   employeeCode: row.employeeCode,
   name: row.name,
   furigana: row.furigana,
   specialty: row.specialty,
   joinDate: toNullableMonthString(row.joinDate),
+  workStatus: row.workStatus,
+  trainingEndDate: toNullableDateString(row.trainingEndDate),
+  gitHub: row.gitHub,
   skills: row.employeeSkills.map(({ skillId, years, skill }) => ({
     skillId,
     name: skill.name,
@@ -468,12 +473,7 @@ const toPublicDetail = (row: RowOf<typeof PUBLIC_SELECT>) => ({
   })),
 });
 
-const toBasicDetail = (row: RowOf<typeof BASIC_SELECT>) => ({
-  // アカウントが無い・削除済みならロールも無い
-  role: row.user && !row.user.isDelete ? (row.user.role.name as RoleName) : null,
-  workStatus: row.workStatus,
-  trainingEndDate: toNullableDateString(row.trainingEndDate),
-  gitHub: row.gitHub,
+const toPreviousFamilyDetail = (row: RowOf<typeof PREVIOUS_FAMILY_SELECT>) => ({
   previousCompany1Name: row.previousCompany1Name,
   previousCompany1StartDate: toNullableDateString(row.previousCompany1StartDate),
   previousCompany1EndDate: toNullableDateString(row.previousCompany1EndDate),
@@ -483,6 +483,9 @@ const toBasicDetail = (row: RowOf<typeof BASIC_SELECT>) => ({
   previousCompany3Name: row.previousCompany3Name,
   previousCompany3StartDate: toNullableDateString(row.previousCompany3StartDate),
   previousCompany3EndDate: toNullableDateString(row.previousCompany3EndDate),
+  hasSpouse: row.hasSpouse,
+  hasChildren: row.hasChildren,
+  hasDependents: row.hasDependents,
 });
 
 const toContactDetail = (row: RowOf<typeof CONTACT_SELECT>) => ({
@@ -499,7 +502,7 @@ const toContactDetail = (row: RowOf<typeof CONTACT_SELECT>) => ({
   emergencyContactPhone: row.emergencyContactPhone,
 });
 
-const toProjectsDetail = (row: RowOf<typeof PROJECTS_SELECT>) => ({
+const toProjectHistoryDetail = (row: RowOf<typeof PROJECT_HISTORY_SELECT>) => ({
   projects: row.projectHistories.map((history) => ({
     active: history.active,
     projectName: history.projectName,
@@ -521,10 +524,14 @@ const toConfidentialDetail = (row: RowOf<typeof CONFIDENTIAL_SELECT>) => ({
   basicPensionNumber: row.basicPensionNumber,
   weeklyWorkHours: row.weeklyWorkHours,
   monthlyEstimatedSalary: row.monthlyEstimatedSalary,
-  hasSpouse: row.hasSpouse,
-  hasChildren: row.hasChildren,
-  hasDependents: row.hasDependents,
 });
+
+/**
+ * 読めるまとまりなら列をそのまま、読めないならfalse（DBに要求しない）にする。
+ * 型は「読む場合」として扱う（読まなかったまとまりの列には、findDetailの変換で触らない）
+ */
+const selectIf = <S extends Prisma.EmployeeSelect>(select: S, reads: boolean) =>
+  Object.fromEntries(Object.entries(select).map(([key, value]) => [key, reads && value])) as S;
 
 /**
  * 社員詳細を読み込む。
@@ -532,37 +539,32 @@ const toConfidentialDetail = (row: RowOf<typeof CONFIDENTIAL_SELECT>) => ({
 const findDetail = async (
   employeeId: number,
   groups: Set<FieldGroup>,
+  readsRole: boolean,
 ): Promise<EmployeeDetail | null> => {
-  const readsBasic = groups.has("basic");
+  const readsPreviousFamily = groups.has("previousFamily");
   const readsContact = groups.has("contact");
-  const readsProjects = groups.has("projects");
+  const readsProjectHistory = groups.has("projectHistory");
   const readsConfidential = groups.has("confidential");
-
-  // 型は「全部読む場合」として扱う（読まなかったまとまりの列には、下の変換で触らない）
-  const select = {
-    ...PUBLIC_SELECT,
-    ...(readsBasic && BASIC_SELECT),
-    ...(readsContact && CONTACT_SELECT),
-    ...(readsProjects && PROJECTS_SELECT),
-    ...(readsConfidential && CONFIDENTIAL_SELECT),
-  } as typeof PUBLIC_SELECT &
-    typeof BASIC_SELECT &
-    typeof CONTACT_SELECT &
-    typeof PROJECTS_SELECT &
-    typeof CONFIDENTIAL_SELECT;
 
   const row = await prisma.employee.findFirst({
     where: { id: employeeId, isDelete: false },
-    select,
+    select: {
+      ...BASIC_SELECT,
+      ...selectIf(PREVIOUS_FAMILY_SELECT, readsPreviousFamily),
+      ...selectIf(CONTACT_SELECT, readsContact),
+      ...selectIf(PROJECT_HISTORY_SELECT, readsProjectHistory),
+      ...selectIf(CONFIDENTIAL_SELECT, readsConfidential),
+      ...selectIf(ROLE_SELECT, readsRole),
+    },
   });
   if (!row) return null;
 
   return {
-    ...toPublicDetail(row),
-    // ロールはDBの列名（user）と項目名が違うので、直接nullにする
-    ...(readsBasic ? toBasicDetail(row) : { ...nullsOf(BASIC_COLUMNS), role: null }),
+    ...toBasicDetail(row),
+    role: readsRole ? (row.role.name as RoleName) : null,
+    ...(readsPreviousFamily ? toPreviousFamilyDetail(row) : nullsOf(PREVIOUS_FAMILY_SELECT)),
     ...(readsContact ? toContactDetail(row) : nullsOf(CONTACT_SELECT)),
-    ...(readsProjects ? toProjectsDetail(row) : { projects: null }),
+    ...(readsProjectHistory ? toProjectHistoryDetail(row) : { projects: null }),
     ...(readsConfidential ? toConfidentialDetail(row) : nullsOf(CONFIDENTIAL_SELECT)),
   };
 };
@@ -571,7 +573,7 @@ const findDetail = async (
 // 読み取り：社員一覧（GET /employees）
 // ----------------------
 
-/** 一覧の列（公開の項目だけ） */
+/** 一覧の列（基本情報の一部） */
 const LIST_SELECT = {
   id: true,
   employeeCode: true,
@@ -651,6 +653,37 @@ const findList = async (
 export const employeeQueryRepository: EmployeeQueryRepository = {
   findDetail,
   findList,
+};
+
+// ----------------------
+// 読み取り：社員アクセス設定（詳細・登録・更新の権限の判定に使う）
+// ----------------------
+
+/** DBの範囲 → コードの範囲 */
+const SCOPES = {
+  NONE: "none",
+  OWN: "own",
+  ALL: "all",
+} as const satisfies Record<PermissionScope, Scope>;
+
+/** アカウントの社員アクセス設定を読む（行が無ければ既定値） */
+const findByUserId = async (userId: number): Promise<EmployeeAccessSetting> => {
+  const row = await prisma.employeeAccessSetting.findUnique({ where: { userId } });
+  if (!row) return DEFAULT_ACCESS_SETTING;
+  return {
+    basicEdit: SCOPES[row.basicEdit],
+    previousFamilyView: SCOPES[row.previousFamilyView],
+    previousFamilyEdit: SCOPES[row.previousFamilyEdit],
+    contactView: SCOPES[row.contactView],
+    contactEdit: SCOPES[row.contactEdit],
+    projectHistoryView: SCOPES[row.projectHistoryView],
+    projectHistoryEdit: SCOPES[row.projectHistoryEdit],
+  };
+};
+
+/** EmployeeAccessSettingRepository（読み取り専用ポート）のPrisma実装 */
+export const employeeAccessSettingRepository: EmployeeAccessSettingRepository = {
+  findByUserId,
 };
 
 // ----------------------
