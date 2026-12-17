@@ -88,10 +88,10 @@ async function main() {
   });
 
   // ----------------------
-  // EmployeeAccessSetting（営業は連絡先・案件履歴を全員分見られる。ほかは初期値）
+  // EmployeeAccessSetting（営業は連絡先・案件履歴を全員分見られる。ほかは初期値。管理者・システム管理者はロールで固定のため作らない）
   // ----------------------
   await prisma.employeeAccessSetting.createMany({
-    data: [user1, user2, user3, user5].map((user) => ({ userId: user.id })),
+    data: [user2, user3].map((user) => ({ userId: user.id })),
   });
   await prisma.employeeAccessSetting.create({
     data: {

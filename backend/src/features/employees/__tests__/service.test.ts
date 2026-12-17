@@ -512,6 +512,14 @@ describe("updateEmployee — 権限", () => {
     expect(result.code).toBe(expected);
   });
 
+  it("管理者が送ったロールを社員に持たせて保存する", async () => {
+    await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { role: "mentor" });
+
+    const saved = repository.update.mock.calls[0]![0];
+    expect(saved.role).toBe("mentor");
+    expect(saved.roleChanged).toBe(true);
+  });
+
   it("設定が本人なら、自分の社員は編集できる", async () => {
     accessSettingRepository.findByUserId.mockResolvedValue(editsOwn);
 
@@ -527,6 +535,16 @@ describe("updateEmployee — 権限", () => {
     await updateEmployee(repository, queryRepository, accessSettingRepository, mentor, 1, { name: "山田花子" });
 
     expect(accessSettingRepository.findByUserId).toHaveBeenCalledWith(4);
+  });
+
+  it("社員アクセス設定は1回だけ読む（衝突でやり直しても、読み直しでも読まない）", async () => {
+    repository.update.mockRejectedValueOnce(new ConcurrentUpdateError());
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { name: "山田花子" });
+
+    expect(result.code).toBe("SUCCESS");
+    expect(repository.update).toHaveBeenCalledTimes(2);
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledTimes(1);
   });
 
   it("権限が無い場合、社員を読む前に止める", async () => {
@@ -587,6 +605,12 @@ describe("getEmployeeDetail — 権限", () => {
     await getEmployeeDetail(queryRepository, accessSettingRepository, actor, otherId);
 
     expect(queryRepository.findDetail.mock.calls[0]?.[2]).toBe(readsRole);
+  });
+
+  it("社員アクセス設定は1回だけ読む", async () => {
+    await getEmployeeDetail(queryRepository, accessSettingRepository, employee, otherId);
+
+    expect(accessSettingRepository.findByUserId).toHaveBeenCalledTimes(1);
   });
 
   it("存在しない・論理削除済みの社員は NOT_FOUND", async () => {

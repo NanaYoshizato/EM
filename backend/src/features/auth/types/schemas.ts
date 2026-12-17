@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { ROLE_NAMES } from "@/constants/roles";
+import { SCOPE_NAMES } from "@/constants/permissions";
 
 export const MessageSchema = z.object({ message: z.string() });
 
@@ -24,8 +25,8 @@ export const LoginResponseSchema = z.object({
 
 /** まとまり1つを閲覧・編集できる範囲（all=全員 ／ own=本人 ／ none=不可） */
 const GroupAccessSchema = z.object({
-  view: z.enum(["all", "own", "none"]),
-  edit: z.enum(["all", "own", "none"]),
+  view: z.enum(SCOPE_NAMES),
+  edit: z.enum(SCOPE_NAMES),
 });
 
 export const MeResponseSchema = z.object({

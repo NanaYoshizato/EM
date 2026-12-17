@@ -54,17 +54,14 @@ export const FIELD_GROUPS: Record<Exclude<keyof NewEmployeeInput, "role">, Field
     monthlyEstimatedSalary: "confidential",
 };
 
-/** まとまりの呼び名 */
-export const FIELD_GROUP_LABELS: Record<FieldGroup, string> = {
-    basic: "基本情報",
-    previousFamily: "前職・家族",
-    contact: "連絡先",
-    projectHistory: "案件履歴",
-    confidential: "機密情報",
-};
-
 /** まとまりの一覧 */
-export const FIELD_GROUP_NAMES = Object.keys(FIELD_GROUP_LABELS) as FieldGroup[];
+export const FIELD_GROUP_NAMES = [
+    "basic",
+    "previousFamily",
+    "contact",
+    "projectHistory",
+    "confidential",
+] as const satisfies readonly FieldGroup[];
 
 /** 詳細の項目がどのまとまりに属するか（ロールはまとまりではなく、ロールを編集できる人にだけ返す） */
 export const DETAIL_FIELD_GROUPS: Record<Exclude<keyof EmployeeDetail, "role">, FieldGroup> = {

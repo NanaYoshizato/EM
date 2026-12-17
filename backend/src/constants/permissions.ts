@@ -12,7 +12,9 @@ export type Actor = {
  * 権限の範囲
  * all=全員 ／ own=本人 ／ none=不可
  */
-export type Scope = "all" | "own" | "none";
+export const SCOPE_NAMES = ["all", "own", "none"] as const;
+
+export type Scope = (typeof SCOPE_NAMES)[number];
 
 // ロールで決まる権限（1行＝操作1つ）。社員情報のまとまりごとの権限は社員アクセス設定で決まる
 const PERMISSION_TABLE = {
