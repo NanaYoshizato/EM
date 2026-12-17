@@ -262,12 +262,40 @@ describe("Employee.create", () => {
   });
 });
 
+describe("Employee — ロール", () => {
+  const baseData = { ...baseProfile, skills: [], projects: [] };
+
+  it("登録でロールを送らなければ一般社員", () => {
+    const employee = Employee.create(baseData, null);
+
+    expect(employee.role).toBe("employee");
+    expect(employee.profile).not.toHaveProperty("role");
+  });
+
+  it("登録で選んだロールを持つ", () => {
+    expect(Employee.create({ ...baseData, role: "sales" }, null).role).toBe("sales");
+  });
+
+  it("更新でロールを送ったときだけ変え、変えたことを覚える", () => {
+    const employee = Employee.create(baseData, null);
+    employee.update({ name: "山田花子" });
+    expect(employee.roleChanged).toBe(false);
+
+    employee.update({ role: "mentor" });
+
+    expect(employee.role).toBe("mentor");
+    expect(employee.roleChanged).toBe(true);
+    expect(employee.profile).not.toHaveProperty("role");
+  });
+});
+
 describe("Employee.reconstruct", () => {
   it("保存済みの値をそのまま組み立て、案件履歴をチェックしない", () => {
     const employee = Employee.reconstruct({
       id: 1,
       version: new Date("2026-10-01T00:00:00Z"),
       employeeCode: "EMP001",
+      role: "employee",
       profile: baseProfile,
       skills: [{ skillId: 1, years: 1 }],
       projectHistories: [
@@ -299,6 +327,7 @@ describe("Employee.update", () => {
       id: 1,
       version: new Date("2026-10-01T00:00:00Z"),
       employeeCode: "EMP001",
+      role: "employee",
       profile: { ...baseProfile, phone: "090-0000-0000", ...profile },
       skills: [{ skillId: 1, years: 1 }],
       projectHistories: [],

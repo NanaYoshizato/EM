@@ -70,6 +70,7 @@ const runTransaction = () => {
     employeeProjectHistory: { deleteMany: vi.fn() },
     employeeProjectHistorySkill: { deleteMany: vi.fn() },
     employeeProjectContract: { deleteMany: vi.fn() },
+    user: { updateMany: vi.fn() },
   };
   (
     mockTransaction as unknown as {
@@ -93,6 +94,7 @@ const storedEmployee = () =>
     id: 1,
     version: new Date("2026-10-01T00:00:00Z"),
     employeeCode: "EMP001",
+    role: "employee",
     profile: { name: "山田太郎", specialty: "UNDECIDED", workStatus: "WAITING" },
     skills: [{ skillId: 1, years: 1 }],
     projectHistories: [],
@@ -121,6 +123,7 @@ describe("findById", () => {
     mockEmployeeFindFirst.mockResolvedValue({
       id: 1,
       employeeCode: "EMP001",
+      role: { name: "mentor" },
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
@@ -151,6 +154,7 @@ describe("findById", () => {
     );
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
+    expect(employee?.role).toBe("mentor");
     expect(employee?.profile.furigana).toBeUndefined();
     expect(employee?.profile.birthDate).toBe("1990-01-01");
     expect(employee?.profile.joinDate).toBe("2026-04-01");
@@ -400,6 +404,17 @@ describe("insert", () => {
     expect(data.employeeSkills).toEqual({ create: [] });
     expect(data.createrId).toBe("uid-admin");
     expect(data.updaterId).toBe("uid-admin");
+    // ロールを送らなければ一般社員（role.id=5）
+    expect(data.roleId).toBe(5);
+  });
+
+  it("選んだロールを、社員のロール（employee.role_id）として保存する", async () => {
+    const tx = runTransaction();
+
+    await employeeRepository.insert(Employee.create({ ...baseInput, role: "sales" }, null), "uid-admin");
+
+    expect(tx.employee.create.mock.calls[0]![0].data.roleId).toBe(3);
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
   });
 
   it("重複禁止の制約違反（P2002）を、ドメインの項目名付きのDuplicateFieldErrorに変換する", async () => {
@@ -460,9 +475,38 @@ describe("update", () => {
     expect(args.data.name).toBe("山田花子");
     expect(args.data.updaterId).toBe("uid-admin");
     expect(args.data).not.toHaveProperty("createrId");
+    expect(args.data.roleId).toBe(5);
     expect(tx.employee.update).not.toHaveBeenCalled();
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
     expect(tx.employeeProjectHistory.deleteMany).not.toHaveBeenCalled();
+    // ロールを変えていなければ、アカウントには触れない
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("ロールを変えた場合、同じトランザクションで社員とアカウントの両方のロールを変える", async () => {
+    const tx = runTransaction();
+    const employee = storedEmployee();
+    employee.update({ role: "mentor" });
+
+    await employeeRepository.update(employee, "uid-admin");
+
+    expect(tx.employee.updateMany.mock.calls[0]![0].data.roleId).toBe(4);
+    expect(tx.user.updateMany).toHaveBeenCalledWith({
+      where: { employee: { id: 1 } },
+      data: { roleId: 4, updaterId: "uid-admin" },
+    });
+  });
+
+  it("社員の更新が衝突した場合、アカウントのロールも変えない", async () => {
+    const tx = runTransaction();
+    tx.employee.updateMany.mockResolvedValue({ count: 0 });
+    const employee = storedEmployee();
+    employee.update({ role: "mentor" });
+
+    await expect(employeeRepository.update(employee, "uid-admin")).rejects.toBeInstanceOf(
+      ConcurrentUpdateError,
+    );
+    expect(tx.user.updateMany).not.toHaveBeenCalled();
   });
 
   it("読み込み後に他の更新・削除が入っていた場合（更新件数0）、ConcurrentUpdateErrorを投げ何もしない", async () => {

@@ -19,7 +19,7 @@ import type {
   FieldGroup,
   EmployeeSkill,
 } from "./domain/types";
-import type { RoleName } from "@/constants/roles";
+import { ROLE_ID, type RoleName } from "@/constants/roles";
 import type { Scope } from "@/constants/permissions";
 import { DEFAULT_ACCESS_SETTING } from "./domain/accessSetting";
 import { toKatakana } from "@/lib/kana";
@@ -100,8 +100,9 @@ const assertSkillIdsExist = async (
   }
 };
 
-/** 集約の基本情報をemployeeテーブルのカラムに変換する（値の無い項目はnullで保存する） */
-const toEmployeeColumns = ({ profile }: Employee) => ({
+/** 集約のロールと基本情報をemployeeテーブルのカラムに変換する（値の無い項目はnullで保存する） */
+const toEmployeeColumns = ({ role, profile }: Employee) => ({
+  roleId: ROLE_ID[role],
   name: profile.name,
   furigana: profile.furigana ?? null,
   email: profile.email ?? null,
@@ -190,6 +191,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
   const row = await prisma.employee.findFirst({
     where: { id: employeeId, isDelete: false },
     include: {
+      role: { select: { name: true } },
       employeeSkills: { orderBy: { id: "asc" } },
       projectHistories: {
         orderBy: { id: "asc" },
@@ -208,6 +210,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
     // 保存時に「他の人が先に更新していないか」を確かめるため、読み込んだ時点の更新日時を持たせる
     version: row.updatedAt,
     employeeCode: row.employeeCode,
+    role: row.role.name as RoleName,
     profile: {
       name: row.name,
       specialty: row.specialty,
@@ -344,6 +347,14 @@ const update = async (employee: Employee, firebaseUid: string): Promise<void> =>
               projectHistories: toProjectHistoriesCreate(employee),
             }),
           },
+        });
+      }
+
+      // 5. ロールを変えた場合は、アカウントのロールも同じ値にする（アカウントが無ければ何もしない）
+      if (employee.roleChanged) {
+        await tx.user.updateMany({
+          where: { employee: { id: employeeId } },
+          data: { roleId: ROLE_ID[employee.role], updaterId: firebaseUid },
         });
       }
     });

@@ -275,3 +275,38 @@ describe("給与・単価・ページの上限", () => {
     expect(EmployeeListQuerySchema.safeParse({ page }).success).toBe(ok);
   });
 });
+
+describe("ロール", () => {
+  /** 登録の必須項目だけの入力 */
+  const required = {
+    email: "a@test.com",
+    name: "山田太郎",
+    furigana: "ヤマダタロウ",
+    birthDate: "2000-01-01",
+    gender: "MALE",
+    specialty: "FE",
+    workStatus: "WAITING",
+    skills: [],
+    projects: [],
+  };
+
+  it("登録：ロールは省略できる", () => {
+    expect(createEmployeeSchema.safeParse(required).success).toBe(true);
+  });
+
+  it.each(["admin", "system_admin", "sales", "mentor", "employee"])("登録：ロール%sを通す", (role) => {
+    expect(createEmployeeSchema.safeParse({ ...required, role }).success).toBe(true);
+  });
+
+  it.each([["存在しないロール", "owner"], ["null", null], ["数字", 1]])("登録：%sは弾く", (_, role) => {
+    expect(createEmployeeSchema.safeParse({ ...required, role }).success).toBe(false);
+  });
+
+  it("更新：ロールだけの更新を通す", () => {
+    expect(updateEmployeeSchema.safeParse({ role: "mentor" }).success).toBe(true);
+  });
+
+  it("更新：ロールのnullは弾く", () => {
+    expect(updateEmployeeSchema.safeParse({ role: null }).success).toBe(false);
+  });
+});

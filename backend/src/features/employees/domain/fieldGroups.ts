@@ -2,9 +2,9 @@ import type { EmployeeDetail, FieldGroup, NewEmployeeInput } from "./types";
 
 /**
  * 項目がどのまとまりに属するか（権限の判定に使う）
- * 社員アクセス設定の列（basic_edit・contact_viewなど）のまとまりを項目に設定
+ * 社員アクセス設定の列（basic_edit・contact_viewなど）のまとまりを項目に設定（ロールはまとまりではなく、ロールで決まる）
  *  */
-export const FIELD_GROUPS: Record<keyof NewEmployeeInput, FieldGroup> = {
+export const FIELD_GROUPS: Record<Exclude<keyof NewEmployeeInput, "role">, FieldGroup> = {
     // 基本情報（一覧に出る項目を含む）
     name: "basic",
     furigana: "basic",

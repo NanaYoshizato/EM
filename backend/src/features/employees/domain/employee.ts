@@ -14,6 +14,7 @@ import type {
 	PreviousCompanyDates,
 	ProjectHistoryInput,
 } from "./types";
+import type { RoleName } from "@/constants/roles";
 
 /**
  * 社員の登録・更新で起きる業務エラーの共通の親
@@ -190,21 +191,28 @@ export class Employee {
 	readonly version: Date | null;
 	readonly employeeCode: string;
 	// 外から直接書き換えられないようprivateにし、下のgetterで読み取り専用として公開する
+	private _role: RoleName;
 	private _profile: EmployeeProfile;
 	private _skills: ReadonlyArray<EmployeeSkill>;
 	private _projectHistories: ReadonlyArray<ProjectHistory>;
 	// DBから読み込んだ直後は「差し替えていない」から始まる
 	private _skillsReplaced = false; //今回スキルを変更したか
 	private _projectHistoriesReplaced = false; // 今回案件履歴を変更したか
+	private _roleChanged = false; // 今回ロールを変更したか
 
 	// 外からnewできない。必ずcreate（新規）かreconstruct（DBから読み込み）を通る
 	private constructor(state: EmployeeState) {
 		this.id = state.id;
 		this.version = state.version;
 		this.employeeCode = state.employeeCode;
+		this._role = state.role;
 		this._profile = state.profile;
 		this._skills = state.skills;
 		this._projectHistories = state.projectHistories;
+	}
+
+	get role(): RoleName {
+		return this._role;
 	}
 
 	get profile(): Readonly<EmployeeProfile> {
@@ -229,13 +237,18 @@ export class Employee {
 		return this._projectHistoriesReplaced;
 	}
 
+	/** updateでロールを変更したか（保存時にアカウントのロールも変えるかの判断に使う） */
+	get roleChanged(): boolean {
+		return this._roleChanged;
+	}
+
 	/**
 	 * 新しい社員を作る（社員コードを決め、業務ルールをチェックする）。
 	 * @param lastCode 採番時点での既存社員コードの最大値（存在しなければnull）
 	 */
 	static create(input: NewEmployeeInput, lastCode: string | null): Employee {
-		// スキル・案件履歴と、それ以外（基本情報）に分ける
-		const { skills, projects, ...rest } = input;
+		// ロール・スキル・案件履歴と、それ以外（基本情報）に分ける
+		const { role, skills, projects, ...rest } = input;
 
 		// 業務ルールをチェックする（違反していればエラーになり、社員は作られない）
 		const profile: EmployeeProfile = nullToUndefined(rest);
@@ -247,6 +260,8 @@ export class Employee {
 			id: null,
 			version: null,
 			employeeCode: Employee.nextEmployeeCode(lastCode),
+			// ロールを送らなければ一般社員
+			role: role ?? "employee",
 			profile,
 			skills,
 			projectHistories: projects.map((project) => ProjectHistory.create(project)),
@@ -258,6 +273,7 @@ export class Employee {
 		id: number;
 		version: Date;
 		employeeCode: string;
+		role: RoleName;
 		profile: EmployeeProfile;
 		skills: ReadonlyArray<EmployeeSkill>;
 		projectHistories: ReadonlyArray<ProjectHistoryInput>;
@@ -276,7 +292,7 @@ export class Employee {
 	 * チェックがすべて通ってから値を変える（途中で失敗しても中途半端に書き換わらないように）。
 	 */
 	update(changes: EmployeeChanges): void {
-		const { skills, projects, ...rest } = changes;
+		const { role, skills, projects, ...rest } = changes;
 
 		// 1. 変更後の基本情報を組み立てる（保存済みの値に、送られてきた項目だけを上書きする。nullは値を消す）
 		const profile: EmployeeProfile = nullToUndefined({
@@ -292,8 +308,12 @@ export class Employee {
 			ProjectHistory.create(project),
 		);
 
-		// 3. チェックが通ったので値を変える。スキル・案件履歴は送られてきたときだけ差し替える
+		// 3. チェックが通ったので値を変える。ロール・スキル・案件履歴は送られてきたときだけ差し替える
 		this._profile = profile;
+		if (role !== undefined) {
+			this._role = role;
+			this._roleChanged = true;
+		}
 		if (skills !== undefined) {
 			this._skills = skills;
 			this._skillsReplaced = true;

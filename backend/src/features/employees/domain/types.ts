@@ -97,6 +97,7 @@ export type ProfileInput = Pick<EmployeeProfile, RequiredProfileField> & {
 
 /** 新規登録の入力 */
 export type NewEmployeeInput = ProfileInput & {
+	role?: RoleName | undefined;
 	skills: ReadonlyArray<EmployeeSkill>;
 	projects: ReadonlyArray<ProjectHistoryInput>;
 };
@@ -105,6 +106,7 @@ export type NewEmployeeInput = ProfileInput & {
 export type EmployeeChanges = {
 	[K in keyof ProfileInput]?: ProfileInput[K] | undefined;
 } & {
+	role?: RoleName | undefined;
 	skills?: ReadonlyArray<EmployeeSkill> | undefined;
 	projects?: ReadonlyArray<ProjectHistoryInput> | undefined;
 };
@@ -114,6 +116,7 @@ export type EmployeeState = {
 	id: number | null;
 	version: Date | null;
 	employeeCode: string;
+	role: RoleName;
 	profile: EmployeeProfile;
 	skills: ReadonlyArray<EmployeeSkill>;
 	projectHistories: ReadonlyArray<ProjectHistory>;

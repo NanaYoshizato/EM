@@ -13,7 +13,6 @@ import type {
   EmployeeQueryRepository,
   EmployeeRepository,
   FieldGroup,
-  NewEmployeeInput,
 } from "./domain/types";
 import { findEmployeeSummaryByUserId } from "./repository";
 import type {
@@ -67,7 +66,7 @@ const canEdit = (
   isSelf: boolean,
 ): boolean =>
   Object.keys(data).every((field) => {
-    const group = FIELD_GROUPS[field as keyof NewEmployeeInput];
+    const group = FIELD_GROUPS[field as keyof typeof FIELD_GROUPS];
     return group !== undefined && canAccess(actor, setting, group, "edit", isSelf);
   });
 
@@ -93,12 +92,17 @@ export const createEmployee = async (
   actor: Actor,
   data: CreateEmployeeInput,
 ): Promise<CreateEmployeeResult> => {
+  const { role, ...fields } = data;
   if (scopeOf(actor.role, "employee.create") !== "all") {
+    return { code: "FORBIDDEN" };
+  }
+  // システム管理者は管理者を選べない
+  if (actor.role === "system_admin" && role === "admin") {
     return { code: "FORBIDDEN" };
   }
   // 新しい社員は本人ではないので、他人として判定する
   const setting = await accessSettingRepository.findByUserId(actor.userId);
-  if (!canEdit(actor, setting, data, false)) {
+  if (!canEdit(actor, setting, fields, false)) {
     return { code: "FORBIDDEN" };
   }
   for (let attempt = 0; ; attempt++) {
@@ -142,8 +146,12 @@ export const updateEmployee = async (
   employeeId: number,
   data: UpdateEmployeeInput,
 ): Promise<UpdateEmployeeResult> => {
+  const { role, ...fields } = data;
+  if (role !== undefined && scopeOf(actor.role, "employee.role.edit") !== "all") {
+    return { code: "FORBIDDEN" };
+  }
   const setting = await accessSettingRepository.findByUserId(actor.userId);
-  if (!canEdit(actor, setting, data, actor.employeeId === employeeId)) {
+  if (!canEdit(actor, setting, fields, actor.employeeId === employeeId)) {
     return { code: "FORBIDDEN" };
   }
 

@@ -9,6 +9,9 @@ const MAX_MONTHLY_SALARY = 10_000_000;
 const MAX_UNIT_PRICE = 10_000_000;
 
 export const createEmployeeSchema = z.object({
+  /* ロール（省略時は一般社員） */
+  role: z.enum(ROLE_NAMES).optional(),
+
   /* メールアドレス */
   email: z.email(),
 
@@ -239,6 +242,9 @@ export const createEmployeeSchema = z.object({
 export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
 
 export const updateEmployeeSchema = z.object({
+  /* ロール（管理者のみ） */
+  role: z.enum(ROLE_NAMES).optional(),
+
   /* 氏名 */
   name: personName()
     .min(1)
@@ -606,7 +612,7 @@ export const EmployeeDetailSchema = z.object({
   /* 社員番号 */
   employeeCode: z.string(),
 
-  /* ロール（アカウント未発行の社員はnull） */
+  /* ロール（管理者以外にはnull） */
   role: z.enum(ROLE_NAMES).nullable(),
 
   /* メールアドレス */

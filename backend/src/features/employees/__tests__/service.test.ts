@@ -76,6 +76,7 @@ const storedEmployee = () =>
     id: 1,
     version: new Date("2026-10-01T00:00:00Z"),
     employeeCode: "EMP001",
+    role: "employee",
     profile: {
       name: "山田太郎",
       specialty: "UNDECIDED",
@@ -359,6 +360,7 @@ describe("updateEmployee", () => {
         id: 1,
         version: new Date("2026-10-01T00:00:00Z"),
         employeeCode: "EMP001",
+        role: "employee",
         profile: {
           name: "山田太郎",
           specialty: "UNDECIDED",
@@ -437,6 +439,23 @@ describe("createEmployee — 権限", () => {
     expect(result.code).toBe(expected);
   });
 
+  it.each<[string, string, Actor, "admin" | "system_admin" | "employee"]>([
+    ["管理者が管理者", "SUCCESS", admin, "admin"],
+    ["システム管理者がシステム管理者", "SUCCESS", systemAdmin, "system_admin"],
+    ["システム管理者が一般社員", "SUCCESS", systemAdmin, "employee"],
+    ["システム管理者が管理者", "FORBIDDEN", systemAdmin, "admin"],
+  ])("ロールの選択：%s を選ぶと %s", async (_, expected, actor, role) => {
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, actor, { ...baseInput, role });
+
+    expect(result.code).toBe(expected);
+  });
+
+  it("選んだロールを社員に持たせて保存する", async () => {
+    await createEmployee(repository, queryRepository, accessSettingRepository, admin, { ...baseInput, role: "sales" });
+
+    expect(repository.insert.mock.calls[0]![0].role).toBe("sales");
+  });
+
   it("権限が無い場合、DBを読む前に止める", async () => {
     await createEmployee(repository, queryRepository, accessSettingRepository, sales, baseInput);
 
@@ -487,6 +506,18 @@ describe("updateEmployee — 権限", () => {
     accessSettingRepository.findByUserId.mockResolvedValue(setting);
 
     const result = await updateEmployee(repository, queryRepository, accessSettingRepository, actor, 1, data);
+
+    expect(result.code).toBe(expected);
+  });
+
+  it.each<[string, string, Actor]>([
+    ["管理者", "SUCCESS", admin],
+    ["システム管理者", "FORBIDDEN", systemAdmin],
+    ["一般社員（本人の分も）", "FORBIDDEN", employee],
+  ])("ロールを変えられるのは管理者だけ（%s は %s）", async (_, expected, actor) => {
+    accessSettingRepository.findByUserId.mockResolvedValue(editsAll);
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, actor, actor.employeeId ?? 1, { role: "mentor" });
 
     expect(result.code).toBe(expected);
   });
