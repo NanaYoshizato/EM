@@ -126,7 +126,8 @@ model Role {
   name  String @unique @map("name")
   label String @map("label")
 
-  users User[]
+  users     User[]
+  employees Employee[]
 
   isDelete  Boolean  @default(false) @map("is_delete")
   createrId String?  @map("creater_id")
@@ -143,6 +144,8 @@ model Employee {
   employeeCode String @unique @map("employee_code")
   userId       Int?   @unique @map("user_id")
   user         User?  @relation(fields: [userId], references: [id])
+  roleId       Int    @default(5) @map("role_id") // 登録時に決めるロール。アカウントがあればuser.role_idと同じ値にする
+  role         Role   @relation(fields: [roleId], references: [id])
 
   name      String    @map("name") @db.VarChar(30)
   furigana  String?   @map("furigana") @db.VarChar(30)

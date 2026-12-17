@@ -108,6 +108,7 @@ async function main() {
     data: {
       employeeCode: "EMP001",
       userId: user1.id,
+      roleId: ROLE_ID.admin,
       name: "山田太郎",
       gender: Gender.MALE,
       birthDate: new Date("1990-01-01"),
@@ -118,6 +119,7 @@ async function main() {
     data: {
       employeeCode: "EMP002",
       userId: user2.id,
+      roleId: ROLE_ID.mentor,
       name: "佐藤花子",
       gender: Gender.FEMALE,
       birthDate: new Date("1995-05-10"),
@@ -128,6 +130,7 @@ async function main() {
     data: {
       employeeCode: "EMP003",
       userId: user5.id,
+      roleId: ROLE_ID.system_admin,
       name: "高橋次郎",
       gender: Gender.MALE,
       birthDate: new Date("1985-11-03"),
@@ -141,6 +144,7 @@ async function main() {
     data: {
       employeeCode: "EMP100",
       userId: user3.id,
+      roleId: ROLE_ID.employee,
       name: "鈴木一郎",
       furigana: "スズキイチロウ",
       email: "ichiro@test.com",
@@ -183,6 +187,7 @@ async function main() {
     data: {
       employeeCode: "EMP101",
       userId: user4.id,
+      roleId: ROLE_ID.sales,
       name: "田中花子",
       furigana: "タナカハナコ",
       email: "hanako@test.com",
