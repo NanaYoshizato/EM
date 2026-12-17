@@ -4,12 +4,15 @@ import {
   updateEmployee,
   getEmployeeDetail,
   getEmployeeList,
+  getAccessSettingByUserId,
 } from "../service";
 
 // 本物のリポジトリ（Prisma）を読み込まないようにする
 vi.mock("../repository", () => ({
   findEmployeeSummaryByUserId: vi.fn(),
+  employeeAccessSettingRepository: { findByUserId: vi.fn() },
 }));
+import { employeeAccessSettingRepository } from "../repository";
 
 import { Gender, Specialty, WorkStatus } from "@prisma/client";
 import { EmployeeListQuerySchema, type UpdateEmployeeInput } from "../types/employee.schema";
@@ -712,5 +715,36 @@ describe("getEmployeeList", () => {
 
     expect(result.code).toBe("SUCCESS");
     expect(conditionArg()?.workStatus).toBe("WAITING");
+  });
+});
+
+describe("getAccessSettingByUserId（/meで返す範囲）", () => {
+  beforeEach(() => {
+    vi.mocked(employeeAccessSettingRepository.findByUserId).mockResolvedValue({
+      ...DEFAULT_ACCESS_SETTING,
+      contactView: "all",
+      projectHistoryEdit: "own",
+    });
+  });
+
+  it("固定のルールを当てはめた後の範囲を、まとまりごとに返す", async () => {
+    const result = await getAccessSettingByUserId(3, "sales");
+
+    expect(employeeAccessSettingRepository.findByUserId).toHaveBeenCalledWith(3);
+    expect(result).toEqual({
+      basic: { view: "all", edit: "none" },
+      previousFamily: { view: "own", edit: "none" },
+      contact: { view: "all", edit: "none" },
+      projectHistory: { view: "own", edit: "own" },
+      confidential: { view: "own", edit: "none" },
+    });
+  });
+
+  it("管理者は設定に関係なく、すべて全員", async () => {
+    const result = await getAccessSettingByUserId(1, "admin");
+
+    for (const access of Object.values(result)) {
+      expect(access).toEqual({ view: "all", edit: "all" });
+    }
   });
 });

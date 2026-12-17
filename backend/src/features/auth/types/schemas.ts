@@ -22,6 +22,12 @@ export const LoginResponseSchema = z.object({
   accessToken: z.string(),
 });
 
+/** まとまり1つを閲覧・編集できる範囲（all=全員 ／ own=本人 ／ none=不可） */
+const GroupAccessSchema = z.object({
+  view: z.enum(["all", "own", "none"]),
+  edit: z.enum(["all", "own", "none"]),
+});
+
 export const MeResponseSchema = z.object({
   email: z.email(),
   role: RoleNameSchema,
@@ -32,4 +38,11 @@ export const MeResponseSchema = z.object({
       name: z.string(),
     })
     .nullable(),
+  accessSetting: z.object({
+    basic: GroupAccessSchema,
+    previousFamily: GroupAccessSchema,
+    contact: GroupAccessSchema,
+    projectHistory: GroupAccessSchema,
+    confidential: GroupAccessSchema,
+  }),
 });

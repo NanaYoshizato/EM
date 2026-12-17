@@ -1,6 +1,6 @@
 import { User } from "./domain/user";
 import { authAdmin } from "@/lib/firebase";
-import { getEmployeeSummaryByUserId } from "../employees/service";
+import { getAccessSettingByUserId, getEmployeeSummaryByUserId } from "../employees/service";
 
 /** ログインのロジック */
 export const loginService = async (idToken: string) => {
@@ -48,11 +48,13 @@ export const meService = async (sessionCookie?: string) => {
 
   // 外部へアクセス
   const employee = await getEmployeeSummaryByUserId(user.id);
+  const accessSetting = await getAccessSettingByUserId(user.id, user.roleName);
   return {
     email: user.email,
     role: user.roleName,
     roleLabel: user.roleLabel,
     employee, // 社員番号, 名前
+    accessSetting, // 社員情報のまとまりごとの閲覧・編集の範囲
   }
 };
 

@@ -1,4 +1,5 @@
-import { scopeOf, type Actor } from "@/constants/permissions";
+import { scopeOf, type Actor, type Scope } from "@/constants/permissions";
+import type { RoleName } from "@/constants/roles";
 import {
   ConcurrentUpdateError,
   DuplicateFieldError,
@@ -14,7 +15,7 @@ import type {
   EmployeeRepository,
   FieldGroup,
 } from "./domain/types";
-import { findEmployeeSummaryByUserId } from "./repository";
+import { employeeAccessSettingRepository, findEmployeeSummaryByUserId } from "./repository";
 import type {
   CreateEmployeeInput,
   EmployeeListQuery,
@@ -263,5 +264,21 @@ export const getEmployeeList = async (
  */
 export const getEmployeeSummaryByUserId = (userId: number) => {
   return findEmployeeSummaryByUserId(userId);
+};
+
+/**
+ * ユーザーが社員情報の各まとまりを閲覧・編集できる範囲（/meで返す。固定のルールを当てはめた後の値）
+ * @param userId
+ * @param role
+ * @returns まとまりごとの閲覧・編集の範囲
+ */
+export const getAccessSettingByUserId = async (userId: number, role: RoleName) => {
+  const setting = await employeeAccessSettingRepository.findByUserId(userId);
+  return Object.fromEntries(
+    FIELD_GROUP_NAMES.map((group) => [
+      group,
+      { view: groupScopeOf(role, setting, group, "view"), edit: groupScopeOf(role, setting, group, "edit") },
+    ]),
+  ) as Record<FieldGroup, { view: Scope; edit: Scope }>;
 };
 
