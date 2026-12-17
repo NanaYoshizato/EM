@@ -4,7 +4,8 @@ FROM node:26-alpine
 # 環境変数の設定
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Node.js 25以降はcorepackが同梱されないため、npmで入れてから有効にする
+RUN npm install -g corepack@0.37.0 && corepack enable
 
 # 作業ディレクトリの設定
 WORKDIR /app
