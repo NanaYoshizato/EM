@@ -380,12 +380,6 @@ export const updateEmployeeSchema = z.object({
   /* 扶養家族の有無 */
   hasDependents: z.boolean().nullish(),
 
-  /* マイナンバー */
-  myNumber: z
-    .string()
-    .regex(/^\d{12}$/)
-    .nullish(),
-
   /* 雇用保険被保険者番号 */
   employmentInsuranceNumber: z
     .string()

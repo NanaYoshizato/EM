@@ -13,12 +13,22 @@ describe("updateEmployeeSchema — 空の更新", () => {
   it("項目が1つでもあれば通す", () => {
     expect(updateEmployeeSchema.safeParse({ name: "山田花子" }).success).toBe(true);
   });
+
+  it("メールアドレス・マイナンバーは登録のときだけ。更新では取り除かれる", () => {
+    const result = updateEmployeeSchema.safeParse({ name: "山田花子", email: "a@test.com", myNumber: "123456789012" });
+
+    expect(result.data).toEqual({ name: "山田花子" });
+  });
+
+  it("メールアドレス・マイナンバーだけの更新は、空になるので弾く", () => {
+    expect(updateEmployeeSchema.safeParse({ email: "a@test.com", myNumber: "123456789012" }).success).toBe(false);
+  });
 });
 
 describe("null（値を消す・値なし）", () => {
   it.each([
     "phone", "joinDate", "gitHub", "trainingEndDate", "previousCompany1Name", "previousCompany1EndDate",
-    "monthlyEstimatedSalary", "postalCode", "hasSpouse", "myNumber", "salaryAccount",
+    "monthlyEstimatedSalary", "postalCode", "hasSpouse", "salaryAccount",
   ])("更新：任意の項目%sはnullを通す", (field) => {
     expect(updateEmployeeSchema.safeParse({ [field]: null }).success).toBe(true);
   });

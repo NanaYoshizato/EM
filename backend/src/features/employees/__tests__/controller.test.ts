@@ -300,34 +300,11 @@ describe("updateEmployeeController", () => {
     expect(result).toEqual({ status: 409 });
   });
 
-  it("should return 400 when myNumber is duplicate", async () => {
-    const updateBody = { myNumber: "123456789012" };
-    mockUpdateEmployee.mockResolvedValue({
-      code: "DUPLICATE_MY_NUMBER",
-      message: "マイナンバーが既に使用されています",
-    });
-    const c = {
-      req: {
-        valid: validOf({ id: 1 }, updateBody),
-      },
-      body: vi.fn(),
-      json: vi.fn().mockReturnValue({ status: 400 }),
-      get: vi.fn().mockReturnValue(loginUser),
-    } as unknown as UpdateCtx;
-
-    await updateEmployeeController(c, vi.fn());
-
-    expect(c.json).toHaveBeenCalledWith(
-      { error: "マイナンバーが既に使用されています" },
-      400,
-    );
-  });
-
   it("権限が無い場合は403を返す", async () => {
     mockUpdateEmployee.mockResolvedValue({ code: "FORBIDDEN" });
     const c = {
       req: {
-        valid: validOf({ id: 1 }, { myNumber: "123456789012" }),
+        valid: validOf({ id: 1 }, { salaryAccount: "口座" }),
       },
       body: vi.fn(),
       json: vi.fn().mockReturnValue({ status: 403 }),

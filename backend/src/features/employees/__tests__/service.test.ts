@@ -383,19 +383,6 @@ describe("updateEmployee", () => {
     expect(repository.update).not.toHaveBeenCalled();
   });
 
-  it("マイナンバー重複時に結果値として返す", async () => {
-    repository.update.mockRejectedValue(new DuplicateFieldError("myNumber"));
-
-    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, {
-      myNumber: "123456789012",
-    });
-
-    expect(result).toEqual({
-      code: "DUPLICATE_MY_NUMBER",
-      message: "マイナンバーが既に使用されています",
-    });
-  });
-
   it("存在しないskillIdの場合、結果値として返す", async () => {
     repository.update.mockRejectedValue(new InvalidSkillIdError());
 
