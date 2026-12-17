@@ -4,6 +4,7 @@ import {
   EmployeeStatus,
   SettlementUnit,
   SkillCategory,
+  PermissionScope,
 } from "@prisma/client";
 import { ROLES, ROLE_ID } from "../src/constants/roles";
 
@@ -83,6 +84,20 @@ async function main() {
       email: "sysadmin@test.com",
       firebaseUid: "sysadmin-firebase-uid",
       roleId: ROLE_ID.system_admin,
+    },
+  });
+
+  // ----------------------
+  // EmployeeAccessSetting（営業は連絡先・案件履歴を全員分見られる。ほかは初期値）
+  // ----------------------
+  await prisma.employeeAccessSetting.createMany({
+    data: [user1, user2, user3, user5].map((user) => ({ userId: user.id })),
+  });
+  await prisma.employeeAccessSetting.create({
+    data: {
+      userId: user4.id,
+      contactView: PermissionScope.ALL,
+      projectHistoryView: PermissionScope.ALL,
     },
   });
 

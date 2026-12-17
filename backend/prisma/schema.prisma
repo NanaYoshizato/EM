@@ -54,6 +54,13 @@ enum SettlementUnit {
   MIN_60
 }
 
+// 社員情報を閲覧・編集できる範囲（宣言した順に大小が付く：不可 < 本人 < 全員）
+enum PermissionScope {
+  NONE // 不可
+  OWN // 本人
+  ALL // 全員
+}
+
 model User {
   id          Int    @id @default(autoincrement())
   email       String @unique
@@ -68,10 +75,49 @@ model User {
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  employee    Employee?
-  assignments ProjectAssignment[]
+  employee                       Employee?
+  assignments                    ProjectAssignment[]
+  employeeAccessSetting          EmployeeAccessSetting?
+  employeeAccessSettingHistories EmployeeAccessSettingHistory[]
 
   @@map("user")
+}
+
+// 社員アクセス設定（1アカウント1行。管理者・システム管理者はロールで固定のため使わない）
+model EmployeeAccessSetting {
+  userId Int  @id @map("user_id")
+  user   User @relation(fields: [userId], references: [id])
+
+  basicEdit          PermissionScope @default(NONE) @map("basic_edit")
+  previousFamilyView PermissionScope @default(OWN) @map("previous_family_view")
+  previousFamilyEdit PermissionScope @default(NONE) @map("previous_family_edit")
+  contactView        PermissionScope @default(OWN) @map("contact_view")
+  contactEdit        PermissionScope @default(NONE) @map("contact_edit")
+  projectHistoryView PermissionScope @default(OWN) @map("project_history_view")
+  projectHistoryEdit PermissionScope @default(NONE) @map("project_history_edit")
+
+  createrId String?  @map("creater_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updaterId String?  @map("updater_id")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("employee_access_setting")
+}
+
+// 社員アクセス設定の変更履歴（変えた設定1つにつき1行。書き換えない）
+model EmployeeAccessSettingHistory {
+  id          Int             @id @default(autoincrement())
+  userId      Int             @map("user_id")
+  user        User            @relation(fields: [userId], references: [id])
+  setting     String          @map("setting") @db.VarChar(50) // 変えた列名（例：contact_view）
+  beforeScope PermissionScope @map("before_scope")
+  afterScope  PermissionScope @map("after_scope")
+
+  createrId String?  @map("creater_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("employee_access_setting_history")
 }
 
 // 権限マスタ (権限の強い順: 1: 管理者 / 2: システム管理者 / 3: 営業担当 / 4: メンター / 5: 一般社員)
