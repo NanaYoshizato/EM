@@ -1,5 +1,5 @@
 # ベースイメージの設定
-FROM node:26-alpine
+FROM node:26.15.1-alpine
 
 # 環境変数の設定
 ENV PNPM_HOME="/pnpm"
