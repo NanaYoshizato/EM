@@ -158,6 +158,8 @@ describe("findById", () => {
     expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.user).toEqual({ select: { roleId: true, isDelete: true } });
     // スキルはスキルidの順に読む（保有スキルの行に、保存した順を表す列は無い）
     expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.employeeSkills).toEqual({ orderBy: { skillId: "asc" } });
+    // 案件で使ったスキルも、スキルidの順に読む
+    expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.projectHistories).toHaveProperty("include.skills", { orderBy: { skillId: "asc" } });
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
     expect(employee?.role).toBe("mentor");
@@ -417,6 +419,14 @@ describe("findDetail", () => {
     await employeeQueryRepository.findDetail(1, BASIC_ONLY, false);
 
     expect(selectArg()).toHaveProperty("employeeSkills.orderBy", { skillId: "asc" });
+  });
+
+  it("案件で使ったスキルも、スキルidの順に読む", async () => {
+    mockEmployeeFindFirst.mockResolvedValue(row as never);
+
+    await employeeQueryRepository.findDetail(1, ALL, false);
+
+    expect(selectArg()).toHaveProperty("projectHistories.select.skills.orderBy", { skillId: "asc" });
   });
 
   it("ロールはアカウントのロール（user.role_id）から読む", async () => {

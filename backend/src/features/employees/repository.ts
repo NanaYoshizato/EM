@@ -201,7 +201,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
       projectHistories: {
         orderBy: { id: "asc" },
         include: {
-          skills: { orderBy: { id: "asc" } },
+          skills: { orderBy: { skillId: "asc" } },
           contracts: { orderBy: { id: "asc" } },
         },
       },
@@ -440,7 +440,7 @@ const PROJECT_HISTORY_SELECT = {
       startDate: true,
       endDate: true,
       skills: {
-        orderBy: { id: "asc" },
+        orderBy: { skillId: "asc" },
         select: { skillId: true, skill: { select: { name: true } } },
       },
       contracts: {

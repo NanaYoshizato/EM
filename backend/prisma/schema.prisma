@@ -352,22 +352,15 @@ model EmployeeProjectHistory {
   @@map("employee_project_history")
 }
 
-// 社員履歴 × スキル
+// 案件履歴 × スキル（中間テーブル。案件履歴と一緒に作り直すので、削除フラグ・登録者などの共通の列は持たない）
 model EmployeeProjectHistorySkill {
-  id               Int @id @default(autoincrement())
   projectHistoryId Int @map("project_history_id")
   skillId          Int @map("skill_id")
 
   projectHistory EmployeeProjectHistory @relation(fields: [projectHistoryId], references: [id])
   skill          Skill                  @relation(fields: [skillId], references: [id])
 
-  isDelete  Boolean  @default(false) @map("is_delete")
-  creatorId String?  @map("creator_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  updaterId String?  @map("updater_id")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@unique([projectHistoryId, skillId])
+  @@id([projectHistoryId, skillId])
   @@map("employee_project_history_skill")
 }
 
