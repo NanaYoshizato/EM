@@ -404,11 +404,24 @@ describe("insert", () => {
     expect(data.hasSpouse).toBe(true);
     expect(data.joinDate).toEqual(new Date("2026-04"));
     expect(data.phone).toBeNull();
+    expect(data.furigana).toBe("ヤマダタロウ");
+    expect(data.birthDate).toEqual(new Date("1990-01-01"));
+    expect(data.gender).toBe("MALE");
+    expect(data.email).toBe("test@example.com");
     expect(data.employeeSkills).toEqual({ create: [] });
     expect(data.createrId).toBe("uid-admin");
     expect(data.updaterId).toBe("uid-admin");
     // ロールを送らなければ一般社員（role.id=5）
     expect(data.roleId).toBe(5);
+  });
+
+  it("メールアドレスを省略した社員は、emailをnullで保存する（入社前）", async () => {
+    const tx = runTransaction();
+    const { email: _omit, ...withoutEmail } = baseInput;
+
+    await employeeRepository.insert(Employee.create(withoutEmail, null), "uid-admin");
+
+    expect(tx.employee.create.mock.calls[0]![0].data.email).toBeNull();
   });
 
   it("選んだロールを、社員のロール（employee.role_id）として保存する", async () => {
@@ -484,6 +497,19 @@ describe("update", () => {
     expect(tx.employeeProjectHistory.deleteMany).not.toHaveBeenCalled();
     // ロールを変えていなければ、アカウントには触れない
     expect(tx.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("メールアドレスを入れる・nullで消す", async () => {
+    const tx = runTransaction();
+    const employee = storedEmployee();
+
+    employee.update({ email: "new@example.com" });
+    await employeeRepository.update(employee, "uid-admin");
+    employee.update({ email: null });
+    await employeeRepository.update(employee, "uid-admin");
+
+    expect(tx.employee.updateMany.mock.calls[0]![0].data.email).toBe("new@example.com");
+    expect(tx.employee.updateMany.mock.calls[1]![0].data.email).toBeNull();
   });
 
   it("ロールを変えた場合、同じトランザクションで社員とアカウントの両方のロールを変える", async () => {
@@ -575,13 +601,16 @@ describe("update", () => {
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("重複禁止の制約違反（P2002）をDuplicateFieldErrorに変換する", async () => {
-    mockTransaction.mockRejectedValue(p2002("my_number"));
+  it.each([
+    ["my_number", "myNumber"],
+    ["email", "email"],
+  ])("重複禁止の制約違反（P2002・%s）をDuplicateFieldErrorに変換する", async (column, field) => {
+    mockTransaction.mockRejectedValue(p2002(column));
     const employee = storedEmployee();
 
     const error = await employeeRepository.update(employee, "uid-admin").catch((e: unknown) => e);
 
-    expect((error as DuplicateFieldError).field).toBe("myNumber");
+    expect((error as DuplicateFieldError).field).toBe(field);
   });
 
   it("未登録（idがnull）の社員は更新できない", async () => {

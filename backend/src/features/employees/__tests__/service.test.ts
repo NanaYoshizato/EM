@@ -330,6 +330,8 @@ describe("updateEmployee", () => {
     const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { email: "dup@example.com" });
 
     expect(result).toEqual({ code: "DUPLICATE_EMAIL", message: "メールアドレスが既に使用されています" });
+    // 衝突ではないので、やり直さない
+    expect(repository.update).toHaveBeenCalledTimes(1);
     expect(queryRepository.findDetail).not.toHaveBeenCalled();
   });
 
@@ -553,6 +555,15 @@ describe("updateEmployee — 権限", () => {
     });
 
     expect(result.code).toBe("SUCCESS");
+  });
+
+  it("設定が本人なら、自分のメールアドレスを変えて保存できる", async () => {
+    accessSettingRepository.findByUserId.mockResolvedValue(editsOwn);
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, employee, 5, { email: "me@example.com" });
+
+    expect(result.code).toBe("SUCCESS");
+    expect(repository.update.mock.calls[0]![0].profile.email).toBe("me@example.com");
   });
 
   it("ログインした人の設定を読んで判定する", async () => {

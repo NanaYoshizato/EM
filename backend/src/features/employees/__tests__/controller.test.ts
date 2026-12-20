@@ -259,6 +259,27 @@ describe("updateEmployeeController", () => {
     expect(result).toEqual({ status: 400 });
   });
 
+  it("メールアドレスが重複した場合は400を返す", async () => {
+    const updateBody = { email: "dup@example.com" };
+    mockUpdateEmployee.mockResolvedValue({
+      code: "DUPLICATE_EMAIL",
+      message: "メールアドレスが既に使用されています",
+    });
+    const c = {
+      req: {
+        valid: validOf({ id: 1 }, updateBody),
+      },
+      body: vi.fn(),
+      json: vi.fn().mockReturnValue({ status: 400 }),
+      get: vi.fn().mockReturnValue(loginUser),
+    } as unknown as UpdateCtx;
+
+    const result = await updateEmployeeController(c, vi.fn());
+
+    expect(c.json).toHaveBeenCalledWith({ error: "メールアドレスが既に使用されています" }, 400);
+    expect(result).toEqual({ status: 400 });
+  });
+
   it("should return 404 when employee is not found", async () => {
     const updateBody = { name: "Updated Name" };
     mockUpdateEmployee.mockResolvedValue({ code: "NOT_FOUND" });

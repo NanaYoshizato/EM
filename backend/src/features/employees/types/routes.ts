@@ -66,7 +66,7 @@ export const updateEmployeeRoute = createRoute({
     },
     400: {
       content: { "application/json": { schema: ErrorSchema } },
-      description: "バリデーションエラー",
+      description: "バリデーションエラーまたはメールアドレス重複",
     },
     401: {
       content: { "application/json": { schema: ErrorSchema } },
