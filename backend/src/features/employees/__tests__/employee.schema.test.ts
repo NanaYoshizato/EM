@@ -14,21 +14,31 @@ describe("updateEmployeeSchema — 空の更新", () => {
     expect(updateEmployeeSchema.safeParse({ name: "山田花子" }).success).toBe(true);
   });
 
-  it("メールアドレス・マイナンバーは登録のときだけ。更新では取り除かれる", () => {
-    const result = updateEmployeeSchema.safeParse({ name: "山田花子", email: "a@test.com", myNumber: "123456789012" });
+  it("マイナンバーは登録のときだけ。更新では取り除かれる", () => {
+    const result = updateEmployeeSchema.safeParse({ name: "山田花子", myNumber: "123456789012" });
 
     expect(result.data).toEqual({ name: "山田花子" });
   });
 
-  it("メールアドレス・マイナンバーだけの更新は、空になるので弾く", () => {
-    expect(updateEmployeeSchema.safeParse({ email: "a@test.com", myNumber: "123456789012" }).success).toBe(false);
+  it("マイナンバーだけの更新は、空になるので弾く", () => {
+    expect(updateEmployeeSchema.safeParse({ myNumber: "123456789012" }).success).toBe(false);
+  });
+
+  it("メールアドレスは更新で受け付ける", () => {
+    const result = updateEmployeeSchema.safeParse({ email: "a@test.com" });
+
+    expect(result.data).toEqual({ email: "a@test.com" });
+  });
+
+  it("メールアドレスの形でなければ弾く", () => {
+    expect(updateEmployeeSchema.safeParse({ email: "a@" }).success).toBe(false);
   });
 });
 
 describe("null（値を消す・値なし）", () => {
   it.each([
     "phone", "joinDate", "gitHub", "trainingEndDate", "previousCompany1Name", "previousCompany1EndDate",
-    "monthlyEstimatedSalary", "postalCode", "hasSpouse", "salaryAccount",
+    "monthlyEstimatedSalary", "postalCode", "hasSpouse", "salaryAccount", "email",
   ])("更新：任意の項目%sはnullを通す", (field) => {
     expect(updateEmployeeSchema.safeParse({ [field]: null }).success).toBe(true);
   });
@@ -299,6 +309,15 @@ describe("ロール", () => {
     skills: [],
     projects: [],
   };
+
+  it.each([
+    ["省略", {}],
+    ["null", { email: null }],
+  ])("登録：メールアドレスは%sできる（入社前でまだ無い場合）", (_, email) => {
+    const { email: _omit, ...withoutEmail } = required;
+
+    expect(createEmployeeSchema.safeParse({ ...withoutEmail, ...email }).success).toBe(true);
+  });
 
   it("登録：ロールは省略できる", () => {
     expect(createEmployeeSchema.safeParse(required).success).toBe(true);

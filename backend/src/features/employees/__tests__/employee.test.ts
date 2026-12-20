@@ -438,6 +438,15 @@ describe("Employee.update", () => {
     expect(employee.profile.name).toBe("山田太郎");
   });
 
+  it("メールアドレスは後から入れられ、nullで消せる（入社前は無い）", () => {
+    const employee = restore();
+    employee.update({ email: "a@example.com" });
+    expect(employee.profile.email).toBe("a@example.com");
+
+    employee.update({ email: null });
+    expect(employee.profile.email).toBeUndefined();
+  });
+
   it("前職の終了日をnullで消した場合、日付の前後チェックをしない", () => {
     const employee = restore({
       previousCompany1StartDate: "2020-02-01",

@@ -314,6 +314,22 @@ describe("updateEmployee", () => {
     expect(saved.profile.name).toBe("山田花子");
   });
 
+  it("メールアドレスを変えて保存する", async () => {
+    await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { email: "new@example.com" });
+
+    const saved = repository.update.mock.calls[0]![0];
+    expect(saved.profile.email).toBe("new@example.com");
+  });
+
+  it("メールアドレス重複時に結果値として返す", async () => {
+    repository.update.mockRejectedValue(new DuplicateFieldError("email"));
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { email: "dup@example.com" });
+
+    expect(result).toEqual({ code: "DUPLICATE_EMAIL", message: "メールアドレスが既に使用されています" });
+    expect(queryRepository.findDetail).not.toHaveBeenCalled();
+  });
+
   it("読み込み後に他の更新が入っていたら、読み込み直してやり直す", async () => {
     repository.update
       .mockRejectedValueOnce(new ConcurrentUpdateError())
@@ -492,6 +508,8 @@ describe("updateEmployee — 権限", () => {
     ["設定が全員・案件履歴", "SUCCESS", sales, editsAll, { projects: [] }],
     ["設定が全員でも機密は不可", "FORBIDDEN", sales, editsAll, { salaryAccount: "口座" }],
     ["設定が本人・他人の連絡先", "FORBIDDEN", employee, editsOwn, { postalCode: "1000001" }],
+    ["設定が全員・メールアドレス（連絡先）", "SUCCESS", sales, editsAll, { email: "new@example.com" }],
+    ["設定が既定値・メールアドレス（連絡先）", "FORBIDDEN", mentor, DEFAULT_ACCESS_SETTING, { email: "new@example.com" }],
   ])("%s を更新すると %s", async (_, expected, actor, setting, data) => {
     accessSettingRepository.findByUserId.mockResolvedValue(setting);
 

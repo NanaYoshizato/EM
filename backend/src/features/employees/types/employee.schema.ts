@@ -12,8 +12,8 @@ export const createEmployeeSchema = z.object({
   /* ロール（省略時は一般社員） */
   role: z.enum(ROLE_NAMES).optional(),
 
-  /* メールアドレス */
-  email: z.email(),
+  /* メールアドレス（入社前で無い場合は省略） */
+  email: z.email().nullish(),
 
   /* 氏名 */
   name: personName()
@@ -244,6 +244,9 @@ export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
 export const updateEmployeeSchema = z.object({
   /* ロール（管理者のみ） */
   role: z.enum(ROLE_NAMES).optional(),
+
+  /* メールアドレス */
+  email: z.email().nullish(),
 
   /* 氏名 */
   name: personName()
