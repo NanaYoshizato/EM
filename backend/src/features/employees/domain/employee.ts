@@ -151,7 +151,6 @@ const nullToUndefined = <T extends object>(
  * 案件履歴（値オブジェクト）
  */
 export class ProjectHistory {
-	readonly active: boolean;
 	readonly projectName: string;
 	readonly factory: string;
 	readonly skillIds: ReadonlyArray<number>;
@@ -160,7 +159,6 @@ export class ProjectHistory {
 	readonly contracts: ReadonlyArray<Contract>;
 
 	private constructor(input: ProjectHistoryInput) {
-		this.active = input.active;
 		this.projectName = input.projectName;
 		this.factory = input.factory;
 		this.skillIds = input.skills;
@@ -185,6 +183,14 @@ export class ProjectHistory {
 		return new ProjectHistory(input);
 	}
 }
+
+/** 日本時間の今日の日付（"YYYY-MM-DD"） */
+export const todayInJst = (now: Date): string =>
+	new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/** 案件に参画中か（終了日が無いか、終了日が今日以降なら参画中） */
+export const isOngoing = (endDate: string | null, today: string): boolean =>
+	endDate === null || endDate >= today;
 
 // エラーメッセージに使う前職の呼び名
 const PREVIOUS_COMPANY_LABELS = ["前職1社目", "前職2社目", "前職3社目"] as const;

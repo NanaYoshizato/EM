@@ -64,7 +64,6 @@ describe("null（値を消す・値なし）", () => {
       skills: [],
       projects: [
         {
-          active: true,
           projectName: "案件A",
           factory: "現場A",
           skills: [],
@@ -82,7 +81,6 @@ describe("null（値を消す・値なし）", () => {
 describe("updateEmployeeSchema — 自由入力の文字の制限", () => {
   const parse = (data: Record<string, unknown>) => updateEmployeeSchema.safeParse(data);
   const project = (projectName: string) => ({
-    active: false,
     projectName,
     factory: "株式会社A",
     skills: [],
@@ -269,7 +267,6 @@ describe("給与・単価・ページの上限", () => {
   const contractOf = (unitPrice: number) => ({
     projects: [
       {
-        active: true,
         projectName: "案件A",
         factory: "現場A",
         skills: [],
@@ -293,6 +290,16 @@ describe("給与・単価・ページの上限", () => {
     ["1001ページ", "1001", false],
   ])("%s", (_, page, ok) => {
     expect(EmployeeListQuerySchema.safeParse({ page }).success).toBe(ok);
+  });
+});
+
+describe("案件履歴の参画中か（active）", () => {
+  it("送られても受け取らない（終了日から計算する）", () => {
+    const project = { active: true, projectName: "案件A", factory: "現場A", skills: [], startDate: "2025-01-01", contracts: [] };
+    const result = updateEmployeeSchema.safeParse({ projects: [project] });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.projects?.[0]).not.toHaveProperty("active");
   });
 });
 

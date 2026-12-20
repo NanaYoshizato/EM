@@ -6,7 +6,9 @@ import {
   EmployeeError,
   ProjectHistory,
   InvalidDateRangeError,
+  isOngoing,
   NoAccountError,
+  todayInJst,
 } from "../domain/employee";
 
 describe("Employee.nextEmployeeCode", () => {
@@ -29,9 +31,26 @@ describe("Employee.nextEmployeeCode", () => {
   });
 });
 
+describe("案件に参画中か（isOngoing）・日本時間の今日（todayInJst）", () => {
+  it.each([
+    ["終了日が無い", null, true],
+    ["終了日が今日", "2026-12-21", true],
+    ["終了日が明日以降", "2026-12-22", true],
+    ["終了日が昨日以前", "2026-12-20", false],
+  ])("%s → %s", (_, endDate, expected) => {
+    expect(isOngoing(endDate, "2026-12-21")).toBe(expected);
+  });
+
+  it.each([
+    ["UTCの14:59（日本時間23:59）は同じ日", "2026-12-20T14:59:59Z", "2026-12-20"],
+    ["UTCの15:00（日本時間の翌日0:00）は翌日", "2026-12-20T15:00:00Z", "2026-12-21"],
+  ])("%s", (_, now, expected) => {
+    expect(todayInJst(new Date(now))).toBe(expected);
+  });
+});
+
 describe("ProjectHistory.create", () => {
   const base = {
-    active: false,
     projectName: "案件A",
     factory: "現場A",
     skills: [1, 2],
@@ -95,7 +114,6 @@ describe("ProjectHistory.create", () => {
     expect(() =>
       ProjectHistory.create({
         ...base,
-        active: true,
         startDate: "2020-01-01",
         endDate: "2020-02-01",
       }),
@@ -205,7 +223,6 @@ describe("Employee.create", () => {
         ...baseData,
         projects: [
           {
-            active: false,
             projectName: "案件A",
             factory: "現場A",
             skills: [1],
@@ -228,7 +245,6 @@ describe("Employee.create", () => {
           ...baseData,
           projects: [
             {
-              active: false,
               projectName: "案件A",
               factory: "現場A",
               skills: [],
@@ -321,7 +337,6 @@ describe("Employee.reconstruct", () => {
       projectHistories: [
         {
           // createなら弾かれる「終了日が開始日より前」の案件
-          active: false,
           projectName: "案件A",
           factory: "現場A",
           skills: [],
@@ -376,7 +391,6 @@ describe("Employee.update", () => {
       skills: [{ skillId: 2, years: 3 }],
       projects: [
         {
-          active: false,
           projectName: "案件B",
           factory: "現場B",
           skills: [2],
@@ -420,7 +434,6 @@ describe("Employee.update", () => {
         skills: [{ skillId: 2, years: 1 }],
         projects: [
           {
-            active: false,
             projectName: "案件B",
             factory: "現場B",
             skills: [],
@@ -481,7 +494,6 @@ describe("Employee.update", () => {
     employee.update({
       projects: [
         {
-          active: true,
           projectName: "案件C",
           factory: "現場C",
           skills: [],

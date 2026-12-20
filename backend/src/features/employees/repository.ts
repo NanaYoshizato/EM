@@ -6,8 +6,10 @@ import {
   Employee,
   EMPLOYEE_CODE_PREFIX,
   InvalidSkillIdError,
+  isOngoing,
   NoAccountError,
   type ProjectHistory,
+  todayInJst,
 } from "./domain/employee";
 import type {
   EmployeeAccessSetting,
@@ -153,7 +155,6 @@ const toSkillsCreate = (employee: Employee) => ({
 /** 案件履歴テーブル（＋案件スキル・契約）の作成データ */
 const toProjectHistoriesCreate = (employee: Employee) => ({
   create: employee.projectHistories.map((history) => ({
-    active: history.active,
     projectName: history.projectName,
     factory: history.factory,
     startDate: new Date(history.startDate),
@@ -255,7 +256,6 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
     },
     skills: row.employeeSkills.map(({ skillId, years }) => ({ skillId, years: years.toNumber() })),
     projectHistories: row.projectHistories.map((history) => ({
-      active: history.active,
       projectName: history.projectName,
       factory: history.factory,
       skills: history.skills.map(({ skillId }) => skillId),
@@ -435,7 +435,6 @@ const PROJECT_HISTORY_SELECT = {
   projectHistories: {
     orderBy: { id: "asc" },
     select: {
-      active: true,
       projectName: true,
       factory: true,
       startDate: true,
@@ -521,9 +520,9 @@ const toContactDetail = (row: RowOf<typeof CONTACT_SELECT>) => ({
   emergencyContactPhone: row.emergencyContactPhone,
 });
 
-const toProjectHistoryDetail = (row: RowOf<typeof PROJECT_HISTORY_SELECT>) => ({
+const toProjectHistoryDetail = (row: RowOf<typeof PROJECT_HISTORY_SELECT>, today: string) => ({
   projects: row.projectHistories.map((history) => ({
-    active: history.active,
+    active: isOngoing(toNullableDateString(history.endDate), today),
     projectName: history.projectName,
     factory: history.factory,
     startDate: toDateString(history.startDate),
@@ -583,7 +582,8 @@ const findDetail = async (
     role: readsRole ? roleOfAccount(row.user) : null,
     ...(readsPreviousFamily ? toPreviousFamilyDetail(row) : nullsOf(PREVIOUS_FAMILY_SELECT)),
     ...(readsContact ? toContactDetail(row) : nullsOf(CONTACT_SELECT)),
-    ...(readsProjectHistory ? toProjectHistoryDetail(row) : { projects: null }),
+    // 参画中かは、日本時間の今日と終了日で決める
+    ...(readsProjectHistory ? toProjectHistoryDetail(row, todayInJst(new Date())) : { projects: null }),
     ...(readsConfidential ? toConfidentialDetail(row) : nullsOf(CONFIDENTIAL_SELECT)),
   };
 };

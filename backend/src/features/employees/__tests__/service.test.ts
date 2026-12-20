@@ -174,7 +174,6 @@ describe("createEmployee", () => {
       ...baseInput,
       projects: [
         {
-          active: false,
           projectName: "案件A",
           factory: "現場A",
           skills: [],

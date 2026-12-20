@@ -67,7 +67,6 @@ export type Contract = Readonly<{
 
 /** 案件履歴の入力（リクエストのprojects[]の1件分） */
 export type ProjectHistoryInput = {
-	active: boolean;
 	projectName: string;
 	factory: string;
 	skills: ReadonlyArray<number>;
@@ -176,7 +175,7 @@ type OrNull<T> = { [K in keyof T]-?: Exclude<T[K], undefined> | null };
  * 案件詳細履歴
  */
 export type ProjectHistoryDetail = {
-	active: boolean;
+	active: boolean; // 終了日から計算する（DBには持たない）
 	projectName: string;
 	factory: string;
 	startDate: string;

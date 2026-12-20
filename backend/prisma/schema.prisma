@@ -330,11 +330,10 @@ model EmployeeSkill {
   @@map("employee_skill")
 }
 
-// 案件履歴
+// 案件履歴（参画中かは終了日から計算する。終了日≥開始日はDBのチェック制約でも守る）
 model EmployeeProjectHistory {
   id          Int       @id @default(autoincrement())
   employeeId  Int       @map("employee_id")
-  active      Boolean   @map("active")
   projectName String    @map("project_name") @db.VarChar(100)
   factory     String    @map("factory") @db.VarChar(100)
   startDate   DateTime  @map("start_date") @db.Date

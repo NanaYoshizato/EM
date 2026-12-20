@@ -189,9 +189,6 @@ export const createEmployeeSchema = z.object({
   projects: z
     .array(
       z.object({
-        /* 稼働中か */
-        active: z.boolean(),
-
         /* 案件名 */
         projectName: freeText()
           .min(1)
@@ -420,9 +417,6 @@ export const updateEmployeeSchema = z.object({
   projects: z
     .array(
       z.object({
-        /* 稼働中か */
-        active: z.boolean(),
-
         /* 案件名 */
         projectName: freeText()
           .min(1)
@@ -565,7 +559,7 @@ export const EmployeeListSchema = z.object({
 
 /** 社員詳細の案件履歴（1件分） */
 const ProjectHistoryDetailSchema = z.object({
-  /* 稼働中か */
+  /* 稼働中か（終了日が無いか、今日以降ならtrue） */
   active: z.boolean(),
 
   /* 案件名 */

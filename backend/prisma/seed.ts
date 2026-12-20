@@ -241,7 +241,6 @@ async function main() {
   await prisma.employeeProjectHistory.create({
     data: {
       employeeId: employeeFull1.id,
-      active: false,
       projectName: "在庫管理システム保守",
       factory: "DEF物流株式会社",
       startDate: new Date("2023-04-01"),
@@ -254,7 +253,6 @@ async function main() {
   await prisma.employeeProjectHistory.create({
     data: {
       employeeId: employeeFull1.id,
-      active: true,
       projectName: "金融システム開発",
       factory: "XYZ銀行",
       startDate: new Date("2025-04-01"),
@@ -273,7 +271,6 @@ async function main() {
   await prisma.employeeProjectHistory.create({
     data: {
       employeeId: employeeFull2.id,
-      active: true,
       projectName: "ECサイトリニューアル",
       factory: "EC株式会社",
       startDate: new Date("2026-01-01"),

@@ -139,7 +139,6 @@ describe("findById", () => {
       employeeSkills: [{ skillId: 1, years: new Prisma.Decimal(2.5) }],
       projectHistories: [
         {
-          active: false,
           projectName: "案件A",
           factory: "現場A",
           startDate: new Date("2026-01-01"),
@@ -257,7 +256,6 @@ describe("findDetail", () => {
     employeeSkills: [{ skillId: 1, years: new Prisma.Decimal(2.5), skill: { name: "TypeScript" } }],
     projectHistories: [
       {
-        active: true,
         projectName: "案件A",
         factory: "現場A",
         startDate: new Date("2026-01-01"),
@@ -394,6 +392,23 @@ describe("findDetail", () => {
     expect(selectArg()).toHaveProperty("workStatus", true);
     expect(selectArg()).toHaveProperty("employeeSkills");
     expect(selectArg()).toHaveProperty("email", false);
+  });
+
+  it("参画中か（active）は、日本時間の今日と終了日から計算して返す（DBには持たない）", async () => {
+    vi.useFakeTimers();
+    // 日本時間で2026-12-21 0:30
+    vi.setSystemTime(new Date("2026-12-20T15:30:00Z"));
+    const history = (endDate: Date | null) => ({ ...row.projectHistories[0], endDate });
+    mockEmployeeFindFirst.mockResolvedValue({
+      ...row,
+      projectHistories: [history(null), history(new Date("2026-12-21")), history(new Date("2026-12-20"))],
+    } as never);
+
+    const result = await employeeQueryRepository.findDetail(1, ALL, true);
+    vi.useRealTimers();
+
+    expect(result?.projects?.map((project) => project.active)).toEqual([true, true, false]);
+    expect(selectArg()).not.toHaveProperty("projectHistories.select.active");
   });
 
   it("スキルはスキルidの順に読む", async () => {
@@ -611,7 +626,6 @@ describe("update", () => {
       skills: [{ skillId: 2, years: 3 }],
       projects: [
         {
-          active: false,
           projectName: "案件B",
           factory: "現場B",
           skills: [2],
