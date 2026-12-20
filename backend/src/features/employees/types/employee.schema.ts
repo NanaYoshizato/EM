@@ -5,6 +5,8 @@ import { ROLE_NAMES } from "@/constants/roles";
 
 /** 月額見込給与の上限（円） */
 const MAX_MONTHLY_SALARY = 10_000_000;
+/** スキルの経験年数の上限（年） */
+const MAX_SKILL_YEARS = 50;
 /** 契約単価の上限（円） */
 const MAX_UNIT_PRICE = 10_000_000;
 
@@ -177,8 +179,8 @@ export const createEmployeeSchema = z.object({
           .number()
           .int()
           .positive(),
-        /* 経験年数 */
-        years: z.coerce.number().min(0),
+        /* 経験年数（小数1桁まで） */
+        years: z.coerce.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
       }),
     )
     .max(50),
@@ -407,8 +409,8 @@ export const updateEmployeeSchema = z.object({
           .int()
           .positive(),
 
-        /* 経験年数 */
-        years: z.coerce.number().min(0),
+        /* 経験年数（小数1桁まで） */
+        years: z.coerce.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
       }),
     )
     .max(50)

@@ -315,8 +315,8 @@ model EmployeeSkill {
   id         Int   @id @default(autoincrement())
   employeeId Int   @map("employee_id")
   skillId    Int   @map("skill_id")
-  ///経験年数
-  years      Float @map("years")
+  ///経験年数（0以上50以下・小数1桁。範囲はDBのチェック制約でも守る）
+  years      Decimal @map("years") @db.Decimal(3, 1)
 
   employee Employee @relation(fields: [employeeId], references: [id])
   skill    Skill    @relation(fields: [skillId], references: [id])

@@ -296,6 +296,41 @@ describe("給与・単価・ページの上限", () => {
   });
 });
 
+describe("スキルの経験年数（0以上50以下・小数1桁まで）", () => {
+  const skillsOf = (years: number) => ({ skills: [{ skillId: 1, years }] });
+
+  it.each([
+    ["0年", 0, true],
+    ["2.5年", 2.5, true],
+    ["2.3年（小数1桁）", 2.3, true],
+    ["50年", 50, true],
+    ["50.1年（上限超え）", 50.1, false],
+    ["-0.1年（マイナス）", -0.1, false],
+    ["2.25年（小数2桁）", 2.25, false],
+  ])("更新：%s", (_, years, ok) => {
+    expect(updateEmployeeSchema.safeParse(skillsOf(years)).success).toBe(ok);
+  });
+
+  it.each([
+    ["50年", 50, true],
+    ["50.1年", 50.1, false],
+    ["2.25年", 2.25, false],
+  ])("登録：%s", (_, years, ok) => {
+    const input = {
+      name: "山田太郎",
+      furigana: "ヤマダタロウ",
+      birthDate: "2000-01-01",
+      gender: "MALE",
+      specialty: "FE",
+      workStatus: "WAITING",
+      projects: [],
+      ...skillsOf(years),
+    };
+
+    expect(createEmployeeSchema.safeParse(input).success).toBe(ok);
+  });
+});
+
 describe("ロール", () => {
   /** 登録の必須項目だけの入力 */
   const required = {

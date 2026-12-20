@@ -253,7 +253,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
       basicPensionNumber: row.basicPensionNumber ?? undefined,
       salaryAccount: row.salaryAccount ?? undefined,
     },
-    skills: row.employeeSkills.map(({ skillId, years }) => ({ skillId, years })),
+    skills: row.employeeSkills.map(({ skillId, years }) => ({ skillId, years: years.toNumber() })),
     projectHistories: row.projectHistories.map((history) => ({
       active: history.active,
       projectName: history.projectName,
@@ -488,7 +488,7 @@ const toBasicDetail = (row: RowOf<typeof BASIC_SELECT>) => ({
   skills: row.employeeSkills.map(({ skillId, years, skill }) => ({
     skillId,
     name: skill.name,
-    years,
+    years: years.toNumber(),
   })),
 });
 

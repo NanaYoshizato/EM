@@ -136,7 +136,7 @@ describe("findById", () => {
       previousCompany1StartDate: null,
       hasSpouse: true,
       updatedAt: new Date("2026-10-01T00:00:00Z"),
-      employeeSkills: [{ skillId: 1, years: 2.5 }],
+      employeeSkills: [{ skillId: 1, years: new Prisma.Decimal(2.5) }],
       projectHistories: [
         {
           active: false,
@@ -252,7 +252,7 @@ describe("findDetail", () => {
     createdAt: new Date("2026-01-01"),
     updaterId: "1",
     updatedAt: new Date("2026-01-01"),
-    employeeSkills: [{ skillId: 1, years: 2.5, skill: { name: "TypeScript" } }],
+    employeeSkills: [{ skillId: 1, years: new Prisma.Decimal(2.5), skill: { name: "TypeScript" } }],
     projectHistories: [
       {
         active: true,
