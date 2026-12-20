@@ -312,23 +312,21 @@ model Skill {
 
 // スキル × 社員
 model EmployeeSkill {
-  id         Int   @id @default(autoincrement())
-  employeeId Int   @map("employee_id")
-  skillId    Int   @map("skill_id")
+  employeeId Int     @map("employee_id")
+  skillId    Int     @map("skill_id")
   ///経験年数（0以上50以下・小数1桁。範囲はDBのチェック制約でも守る）
   years      Decimal @map("years") @db.Decimal(3, 1)
 
   employee Employee @relation(fields: [employeeId], references: [id])
   skill    Skill    @relation(fields: [skillId], references: [id])
 
-  ///削除フラグ
-  isDelete  Boolean  @default(false) @map("is_delete")
   creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([employeeId, skillId])
+  @@id([employeeId, skillId])
+  @@index([skillId])
   @@map("employee_skill")
 }
 

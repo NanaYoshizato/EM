@@ -191,12 +191,12 @@ const findLastEmployeeCode = async (): Promise<string | null> => {
  * 更新（PATCH）で変更する前の読み込みに使う。詳細画面（GET）ではfindDetailを使う
  */
 const findById = async (employeeId: number): Promise<Employee | null> => {
-  // 社員は丸ごと読み込むので、子テーブルもまとめて読み込む（保存した順に並べる）
+  // 社員は丸ごと読み込むので、子テーブルもまとめて読み込む（スキルはスキルidの順、案件履歴は保存した順に並べる）
   const row = await prisma.employee.findFirst({
     where: { id: employeeId, isDelete: false },
     include: {
       user: { select: { roleId: true, isDelete: true } },
-      employeeSkills: { orderBy: { id: "asc" } },
+      employeeSkills: { orderBy: { skillId: "asc" } },
       projectHistories: {
         orderBy: { id: "asc" },
         include: {
@@ -394,7 +394,7 @@ const BASIC_SELECT = {
   trainingEndDate: true,
   gitHub: true,
   employeeSkills: {
-    orderBy: { id: "asc" },
+    orderBy: { skillId: "asc" },
     select: { skillId: true, years: true, skill: { select: { name: true } } },
   },
 } satisfies Prisma.EmployeeSelect;
@@ -600,7 +600,7 @@ const LIST_SELECT = {
   furigana: true,
   specialty: true,
   joinDate: true,
-  employeeSkills: { orderBy: { id: "asc" }, select: { skill: { select: { name: true } } } },
+  employeeSkills: { orderBy: { skillId: "asc" }, select: { skill: { select: { name: true } } } },
 } satisfies Prisma.EmployeeSelect;
 
 /** "YYYY-MM"の月に入るかの条件（翌月1日より前） */
