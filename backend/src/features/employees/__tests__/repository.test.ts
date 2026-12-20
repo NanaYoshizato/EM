@@ -95,7 +95,7 @@ const storedEmployee = () =>
     version: new Date("2026-10-01T00:00:00Z"),
     employeeCode: "EMP001",
     role: "employee",
-    profile: { name: "山田太郎", specialty: "UNDECIDED", workStatus: "WAITING" },
+    profile: { name: "山田太郎", furigana: "ヤマダタロウ", birthDate: "1990-01-01", gender: "MALE", specialty: "UNDECIDED", workStatus: "WAITING" },
     skills: [{ skillId: 1, years: 1 }],
     projectHistories: [],
   });
@@ -127,8 +127,10 @@ describe("findById", () => {
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
-      furigana: null,
+      furigana: "ヤマダタロウ",
       birthDate: new Date("1990-01-01"),
+      gender: "MALE",
+      phone: null,
       joinDate: new Date("2026-04-01"),
       previousCompany1StartDate: null,
       hasSpouse: true,
@@ -155,8 +157,10 @@ describe("findById", () => {
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
     expect(employee?.role).toBe("mentor");
-    expect(employee?.profile.furigana).toBeUndefined();
+    expect(employee?.profile.furigana).toBe("ヤマダタロウ");
     expect(employee?.profile.birthDate).toBe("1990-01-01");
+    expect(employee?.profile.gender).toBe("MALE");
+    expect(employee?.profile.phone).toBeUndefined();
     expect(employee?.profile.joinDate).toBe("2026-04-01");
     expect(employee?.profile.hasSpouse).toBe(true);
     expect(employee?.skills).toEqual([{ skillId: 1, years: 2.5 }]);

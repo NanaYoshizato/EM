@@ -82,6 +82,9 @@ const storedEmployee = () =>
     role: "employee",
     profile: {
       name: "山田太郎",
+      furigana: "ヤマダタロウ",
+      birthDate: "1990-01-01",
+      gender: "MALE",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
     },
@@ -382,6 +385,9 @@ describe("updateEmployee", () => {
         role: "employee",
         profile: {
           name: "山田太郎",
+          furigana: "ヤマダタロウ",
+          birthDate: "1990-01-01",
+          gender: "MALE",
           specialty: "UNDECIDED",
           workStatus: "WAITING",
           previousCompany1StartDate: "2020-02-01",

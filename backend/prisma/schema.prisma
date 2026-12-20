@@ -148,10 +148,10 @@ model Employee {
   role         Role   @relation(fields: [roleId], references: [id])
 
   name      String    @map("name") @db.VarChar(30)
-  furigana  String?   @map("furigana") @db.VarChar(30)
+  furigana  String    @map("furigana") @db.VarChar(30)
   email     String?   @unique @map("email")
-  birthDate DateTime? @map("birth_date")
-  gender    Gender?   @map("gender")
+  birthDate DateTime  @map("birth_date")
+  gender    Gender    @map("gender")
   phone     String?   @map("phone")
 
   joinDate         DateTime?                @map("join_date")

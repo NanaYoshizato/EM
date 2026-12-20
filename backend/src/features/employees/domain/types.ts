@@ -21,10 +21,10 @@ export type EmployeeProfile = {
 	name: string;
 	specialty: Specialty;
 	workStatus: WorkStatus;
-	furigana?: string | undefined;
+	furigana: string;
+	birthDate: string;
+	gender: Gender;
 	email?: string | undefined;
-	birthDate?: string | undefined;
-	gender?: Gender | undefined;
 	phone?: string | undefined;
 	joinDate?: string | undefined;
 	gitHub?: string | undefined;
@@ -88,7 +88,7 @@ export type PreviousCompanyDates = Pick<
 >;
 
 /** 必ず値がある項目（nullで消せない） */
-type RequiredProfileField = "name" | "specialty" | "workStatus";
+type RequiredProfileField = "name" | "furigana" | "birthDate" | "gender" | "specialty" | "workStatus";
 
 /** 外から受け取る基本情報（任意の項目はnullで「値なし」） */
 export type ProfileInput = Pick<EmployeeProfile, RequiredProfileField> & {

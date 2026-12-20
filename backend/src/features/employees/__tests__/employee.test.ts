@@ -143,6 +143,9 @@ describe("Employee.assertValidPreviousCompanyDates", () => {
 
 const baseProfile = {
   name: "山田太郎",
+  furigana: "ヤマダタロウ",
+  birthDate: "1990-01-01",
+  gender: "MALE",
   specialty: "UNDECIDED",
   workStatus: "WAITING",
 } as const;
