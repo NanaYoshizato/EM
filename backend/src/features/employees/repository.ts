@@ -20,7 +20,7 @@ import type {
   FieldGroup,
   EmployeeSkill,
 } from "./domain/types";
-import { ROLE_ID, roleNameOf } from "@/constants/roles";
+import { ROLE_ID, roleNameOf, type RoleName } from "@/constants/roles";
 import type { Scope } from "@/constants/permissions";
 import { DEFAULT_ACCESS_SETTING } from "./domain/accessSetting";
 import { toKatakana } from "@/lib/kana";
@@ -100,6 +100,10 @@ const assertSkillIdsExist = async (
     throw new InvalidSkillIdError();
   }
 };
+
+/** アカウントのロール名（アカウントが無い・論理削除済みならnull） */
+const roleOfAccount = (user: { roleId: number; isDelete: boolean } | null): RoleName | null =>
+  user && !user.isDelete ? roleNameOf(user.roleId) : null;
 
 /** 集約の基本情報をemployeeテーブルのカラムに変換する（値の無い項目はnullで保存する） */
 const toEmployeeColumns = ({ profile }: Employee) => ({
@@ -191,7 +195,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
   const row = await prisma.employee.findFirst({
     where: { id: employeeId, isDelete: false },
     include: {
-      user: { select: { roleId: true } },
+      user: { select: { roleId: true, isDelete: true } },
       employeeSkills: { orderBy: { id: "asc" } },
       projectHistories: {
         orderBy: { id: "asc" },
@@ -210,7 +214,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
     // 保存時に「他の人が先に更新していないか」を確かめるため、読み込んだ時点の更新日時を持たせる
     version: row.updatedAt,
     employeeCode: row.employeeCode,
-    role: row.user ? roleNameOf(row.user.roleId) : null,
+    role: roleOfAccount(row.user),
     profile: {
       name: row.name,
       specialty: row.specialty,
@@ -353,10 +357,10 @@ const update = async (employee: Employee, firebaseUid: string): Promise<void> =>
       // 5. ロールを変えた場合は、アカウントのロールを変える（ロールはアカウントだけが持つ）
       if (employee.roleChanged && employee.role !== null) {
         const { count } = await tx.user.updateMany({
-          where: { employee: { id: employeeId } },
+          where: { employee: { id: employeeId }, isDelete: false },
           data: { roleId: ROLE_ID[employee.role], updaterId: firebaseUid },
         });
-        // 読み込んだ後にアカウントが外れていたら、ロールを変えられないので全体を取り消す
+        // 読み込んだ後にアカウントが外れた・論理削除されたら、ロールを変えられないので全体を取り消す
         if (count === 0) {
           throw new NoAccountError();
         }
@@ -460,7 +464,7 @@ const CONFIDENTIAL_SELECT = {
 
 /** ロールの列（アカウントのロールのidを読み、ロール名に変換する） */
 const ROLE_SELECT = {
-  user: { select: { roleId: true } },
+  user: { select: { roleId: true, isDelete: true } },
 } satisfies Prisma.EmployeeSelect;
 
 /** selectで読んだ1行の型 */
@@ -576,7 +580,7 @@ const findDetail = async (
 
   return {
     ...toBasicDetail(row),
-    role: readsRole && row.user ? roleNameOf(row.user.roleId) : null,
+    role: readsRole ? roleOfAccount(row.user) : null,
     ...(readsPreviousFamily ? toPreviousFamilyDetail(row) : nullsOf(PREVIOUS_FAMILY_SELECT)),
     ...(readsContact ? toContactDetail(row) : nullsOf(CONTACT_SELECT)),
     ...(readsProjectHistory ? toProjectHistoryDetail(row) : { projects: null }),

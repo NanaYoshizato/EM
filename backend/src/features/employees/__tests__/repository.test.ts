@@ -124,7 +124,7 @@ describe("findById", () => {
     mockEmployeeFindFirst.mockResolvedValue({
       id: 1,
       employeeCode: "EMP001",
-      user: { roleId: 4 },
+      user: { roleId: 4, isDelete: false },
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
@@ -156,7 +156,7 @@ describe("findById", () => {
       expect.objectContaining({ where: { id: 1, isDelete: false } }),
     );
     // ロールはアカウント（user.role_id）から読む
-    expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.user).toEqual({ select: { roleId: true } });
+    expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.user).toEqual({ select: { roleId: true, isDelete: true } });
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
     expect(employee?.role).toBe("mentor");
@@ -175,11 +175,14 @@ describe("findById", () => {
     });
   });
 
-  it("アカウントが無い社員は、ロールをnullで組み立てる", async () => {
+  it.each([
+    ["アカウントが無い", null],
+    ["アカウントが論理削除済み", { roleId: 4, isDelete: true }],
+  ])("%s社員は、ロールをnullで組み立てる", async (_, user) => {
     mockEmployeeFindFirst.mockResolvedValue({
       id: 1,
       employeeCode: "EMP001",
-      user: null,
+      user,
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
@@ -207,7 +210,7 @@ describe("findDetail", () => {
     id: 1,
     employeeCode: "EMP001",
     userId: 10,
-    user: { roleId: 5 },
+    user: { roleId: 5, isDelete: false },
     name: "山田太郎",
     furigana: "ヤマダタロウ",
     email: "test@example.com",
@@ -396,12 +399,15 @@ describe("findDetail", () => {
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
 
-    expect(selectArg()).toHaveProperty("user", { select: { roleId: true } });
+    expect(selectArg()).toHaveProperty("user", { select: { roleId: true, isDelete: true } });
     expect(result?.role).toBe("employee");
   });
 
-  it("アカウントが無い社員は、ロールを読める人にもnullを返す", async () => {
-    mockEmployeeFindFirst.mockResolvedValue({ ...row, userId: null, user: null } as never);
+  it.each([
+    ["アカウントが無い", { userId: null, user: null }],
+    ["アカウントが論理削除済み", { user: { roleId: 5, isDelete: true } }],
+  ])("%s社員は、ロールを読める人にもnullを返す", async (_, account) => {
+    mockEmployeeFindFirst.mockResolvedValue({ ...row, ...account } as never);
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
 
@@ -547,12 +553,12 @@ describe("update", () => {
 
     expect(tx.employee.updateMany.mock.calls[0]![0].data).not.toHaveProperty("roleId");
     expect(tx.user.updateMany).toHaveBeenCalledWith({
-      where: { employee: { id: 1 } },
+      where: { employee: { id: 1 }, isDelete: false },
       data: { roleId: 4, updaterId: "uid-admin" },
     });
   });
 
-  it("読み込んだ後にアカウントが外れていた場合（アカウントの更新件数0）、NoAccountErrorを投げて全体を取り消す", async () => {
+  it("読み込んだ後にアカウントが外れた・論理削除された場合（アカウントの更新件数0）、NoAccountErrorを投げて全体を取り消す", async () => {
     const tx = runTransaction();
     tx.user.updateMany.mockResolvedValue({ count: 0 });
     const employee = storedEmployee();
