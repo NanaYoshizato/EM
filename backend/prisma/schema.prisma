@@ -141,12 +141,12 @@ model Employee {
   userId       Int?   @unique @map("user_id")
   user         User?  @relation(fields: [userId], references: [id])
 
-  name      String    @map("name") @db.VarChar(30)
-  furigana  String    @map("furigana") @db.VarChar(30)
-  email     String?   @unique @map("email")
-  birthDate DateTime  @map("birth_date")
-  gender    Gender    @map("gender")
-  phone     String?   @map("phone")
+  name      String   @map("name") @db.VarChar(30)
+  furigana  String   @map("furigana") @db.VarChar(30)
+  email     String?  @unique @map("email")
+  birthDate DateTime @map("birth_date")
+  gender    Gender   @map("gender")
+  phone     String?  @map("phone")
 
   joinDate         DateTime?                @map("join_date")
   specialty        Specialty                @default(UNDECIDED) @map("specialty")
@@ -169,10 +169,10 @@ model Employee {
   weeklyWorkHours        String? @map("weekly_work_hours") @db.VarChar(20)
   monthlyEstimatedSalary Int?    @map("monthly_estimated_salary")
 
-  postalCode     String? @map("postal_code")
-  prefecture     String? @map("prefecture") @db.VarChar(10)
-  city           String? @map("city") @db.VarChar(100)
-  streetAddress  String? @map("street_address") @db.VarChar(100)
+  postalCode    String? @map("postal_code")
+  prefecture    String? @map("prefecture") @db.VarChar(10)
+  city          String? @map("city") @db.VarChar(100)
+  streetAddress String? @map("street_address") @db.VarChar(100)
 
   emergencyContactName         String? @map("emergency_contact_name") @db.VarChar(50) // 緊急連絡先
   emergencyContactRelationship String? @map("emergency_contact_relationship") @db.VarChar(20)
@@ -195,8 +195,6 @@ model Employee {
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@index([name])
-  @@index([employeeCode])
   @@map("employee")
 }
 
