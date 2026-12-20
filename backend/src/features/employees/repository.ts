@@ -280,7 +280,7 @@ const insert = async (employee: Employee, firebaseUid: string): Promise<number> 
         data: {
           employeeCode: employee.employeeCode,
           ...toEmployeeColumns(employee),
-          createrId: firebaseUid,
+          creatorId: firebaseUid,
           updaterId: firebaseUid,
           employeeSkills: toSkillsCreate(employee),
           projectHistories: toProjectHistoriesCreate(employee),

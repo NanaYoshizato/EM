@@ -223,7 +223,7 @@ describe("findDetail", () => {
     basicPensionNumber: null,
     salaryAccount: null,
     isDelete: false,
-    createrId: "1",
+    creatorId: "1",
     createdAt: new Date("2026-01-01"),
     updaterId: "1",
     updatedAt: new Date("2026-01-01"),
@@ -408,7 +408,7 @@ describe("insert", () => {
     expect(data.gender).toBe("MALE");
     expect(data.email).toBe("test@example.com");
     expect(data.employeeSkills).toEqual({ create: [] });
-    expect(data.createrId).toBe("uid-admin");
+    expect(data.creatorId).toBe("uid-admin");
     expect(data.updaterId).toBe("uid-admin");
     // ロールを送らなければ一般社員（role.id=5）
     expect(data.roleId).toBe(5);
@@ -489,7 +489,7 @@ describe("update", () => {
     });
     expect(args.data.name).toBe("山田花子");
     expect(args.data.updaterId).toBe("uid-admin");
-    expect(args.data).not.toHaveProperty("createrId");
+    expect(args.data).not.toHaveProperty("creatorId");
     expect(args.data.roleId).toBe(5);
     expect(tx.employee.update).not.toHaveBeenCalled();
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();

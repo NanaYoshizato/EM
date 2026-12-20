@@ -70,7 +70,7 @@ model User {
   role   Role @relation(fields: [roleId], references: [id])
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -96,7 +96,7 @@ model EmployeeAccessSetting {
   projectHistoryView PermissionScope @default(OWN) @map("project_history_view")
   projectHistoryEdit PermissionScope @default(NONE) @map("project_history_edit")
 
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -113,7 +113,7 @@ model EmployeeAccessSettingHistory {
   beforeScope PermissionScope @map("before_scope")
   afterScope  PermissionScope @map("after_scope")
 
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([userId, createdAt])
@@ -128,7 +128,7 @@ model Role {
   users     User[]
   employees Employee[]
 
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -194,7 +194,7 @@ model Employee {
   assignments ProjectAssignment[]
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -231,7 +231,7 @@ model Project {
   remarks String? @map("remarks")
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -267,7 +267,7 @@ model ProjectAssignment {
   contracts ProjectAssignmentContract[]
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -288,7 +288,7 @@ model ProjectAssignmentContract {
   unitPrice Int      @map("unit_price")
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -304,7 +304,7 @@ model Skill {
   category SkillCategory @map("category")
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -328,7 +328,7 @@ model EmployeeSkill {
 
   ///削除フラグ
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -352,7 +352,7 @@ model EmployeeProjectHistory {
   contracts EmployeeProjectContract[]
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -370,7 +370,7 @@ model EmployeeProjectHistorySkill {
   skill          Skill                  @relation(fields: [skillId], references: [id])
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -389,7 +389,7 @@ model EmployeeProjectContract {
   projectHistory EmployeeProjectHistory @relation(fields: [projectHistoryId], references: [id])
 
   isDelete  Boolean  @default(false) @map("is_delete")
-  createrId String?  @map("creater_id")
+  creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
