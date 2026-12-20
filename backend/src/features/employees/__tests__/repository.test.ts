@@ -28,6 +28,7 @@ import {
   DuplicateFieldError,
   Employee,
   InvalidSkillIdError,
+  NoAccountError,
 } from "../domain/employee";
 import { DETAIL_FIELD_GROUPS } from "../domain/fieldGroups";
 import { updateEmployeeSchema } from "../types/employee.schema";
@@ -70,7 +71,7 @@ const runTransaction = () => {
     employeeProjectHistory: { deleteMany: vi.fn() },
     employeeProjectHistorySkill: { deleteMany: vi.fn() },
     employeeProjectContract: { deleteMany: vi.fn() },
-    user: { updateMany: vi.fn() },
+    user: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
   };
   (
     mockTransaction as unknown as {
@@ -549,6 +550,16 @@ describe("update", () => {
       where: { employee: { id: 1 } },
       data: { roleId: 4, updaterId: "uid-admin" },
     });
+  });
+
+  it("読み込んだ後にアカウントが外れていた場合（アカウントの更新件数0）、NoAccountErrorを投げて全体を取り消す", async () => {
+    const tx = runTransaction();
+    tx.user.updateMany.mockResolvedValue({ count: 0 });
+    const employee = storedEmployee();
+    employee.update({ role: "mentor", name: "山田花子" });
+
+    // トランザクションのコールバックが例外で終わるので、社員の行の更新も取り消される
+    await expect(employeeRepository.update(employee, "uid-admin")).rejects.toBeInstanceOf(NoAccountError);
   });
 
   it("社員の更新が衝突した場合、アカウントのロールも変えない", async () => {

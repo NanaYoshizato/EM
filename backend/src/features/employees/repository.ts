@@ -6,6 +6,7 @@ import {
   Employee,
   EMPLOYEE_CODE_PREFIX,
   InvalidSkillIdError,
+  NoAccountError,
   type ProjectHistory,
 } from "./domain/employee";
 import type {
@@ -351,10 +352,14 @@ const update = async (employee: Employee, firebaseUid: string): Promise<void> =>
 
       // 5. ロールを変えた場合は、アカウントのロールを変える（ロールはアカウントだけが持つ）
       if (employee.roleChanged && employee.role !== null) {
-        await tx.user.updateMany({
+        const { count } = await tx.user.updateMany({
           where: { employee: { id: employeeId } },
           data: { roleId: ROLE_ID[employee.role], updaterId: firebaseUid },
         });
+        // 読み込んだ後にアカウントが外れていたら、ロールを変えられないので全体を取り消す
+        if (count === 0) {
+          throw new NoAccountError();
+        }
       }
     });
   } catch (error) {
