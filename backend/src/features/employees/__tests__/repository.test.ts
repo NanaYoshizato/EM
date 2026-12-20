@@ -213,7 +213,6 @@ describe("findDetail", () => {
     prefecture: null,
     city: null,
     streetAddress: null,
-    nearestStation: "東京駅",
     emergencyContactName: null,
     emergencyContactRelationship: null,
     emergencyContactPhone: null,

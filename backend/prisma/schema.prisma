@@ -179,7 +179,6 @@ model Employee {
   prefecture     String? @map("prefecture") @db.VarChar(10)
   city           String? @map("city") @db.VarChar(100)
   streetAddress  String? @map("street_address") @db.VarChar(100)
-  nearestStation String? @map("nearest_station")
 
   emergencyContactName         String? @map("emergency_contact_name") @db.VarChar(50) // 緊急連絡先
   emergencyContactRelationship String? @map("emergency_contact_relationship") @db.VarChar(20)

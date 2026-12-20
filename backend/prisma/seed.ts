@@ -165,7 +165,6 @@ async function main() {
       prefecture: "東京都",
       city: "千代田区",
       streetAddress: "1-1-1",
-      nearestStation: "東京駅",
 
       emergencyContactName: "鈴木花子",
       emergencyContactRelationship: "配偶者",
@@ -208,7 +207,6 @@ async function main() {
       prefecture: "東京都",
       city: "渋谷区",
       streetAddress: "2-2-2",
-      nearestStation: "渋谷駅",
 
       emergencyContactName: "田中太郎",
       emergencyContactRelationship: "父",
