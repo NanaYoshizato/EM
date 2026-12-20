@@ -144,27 +144,27 @@ model Employee {
   name      String   @map("name") @db.VarChar(30)
   furigana  String   @map("furigana") @db.VarChar(30)
   email     String?  @unique @map("email")
-  birthDate DateTime @map("birth_date")
+  birthDate DateTime @map("birth_date") @db.Date
   gender    Gender   @map("gender")
   phone     String?  @map("phone")
 
-  joinDate         DateTime?                @map("join_date")
+  joinDate         DateTime?                @map("join_date") @db.Date
   specialty        Specialty                @default(UNDECIDED) @map("specialty")
   workStatus       WorkStatus               @default(WAITING) @map("work_status")
   gitHub           String?                  @map("git_hub") @db.VarChar(39)
-  trainingEndDate  DateTime?                @map("training_end_date")
+  trainingEndDate  DateTime?                @map("training_end_date") @db.Date
   employeeSkills   EmployeeSkill[]
   projectHistories EmployeeProjectHistory[]
 
   previousCompany1Name      String?   @map("previous_company1_name") @db.VarChar(100) // 前職の情報
-  previousCompany1StartDate DateTime? @map("previous_company1_start_date")
-  previousCompany1EndDate   DateTime? @map("previous_company1_end_date")
+  previousCompany1StartDate DateTime? @map("previous_company1_start_date") @db.Date
+  previousCompany1EndDate   DateTime? @map("previous_company1_end_date") @db.Date
   previousCompany2Name      String?   @map("previous_company2_name") @db.VarChar(100)
-  previousCompany2StartDate DateTime? @map("previous_company2_start_date")
-  previousCompany2EndDate   DateTime? @map("previous_company2_end_date")
+  previousCompany2StartDate DateTime? @map("previous_company2_start_date") @db.Date
+  previousCompany2EndDate   DateTime? @map("previous_company2_end_date") @db.Date
   previousCompany3Name      String?   @map("previous_company3_name") @db.VarChar(100)
-  previousCompany3StartDate DateTime? @map("previous_company3_start_date")
-  previousCompany3EndDate   DateTime? @map("previous_company3_end_date")
+  previousCompany3StartDate DateTime? @map("previous_company3_start_date") @db.Date
+  previousCompany3EndDate   DateTime? @map("previous_company3_end_date") @db.Date
 
   weeklyWorkHours        String? @map("weekly_work_hours") @db.VarChar(20)
   monthlyEstimatedSalary Int?    @map("monthly_estimated_salary")
@@ -338,8 +338,8 @@ model EmployeeProjectHistory {
   active      Boolean   @map("active")
   projectName String    @map("project_name") @db.VarChar(100)
   factory     String    @map("factory") @db.VarChar(100)
-  startDate   DateTime  @map("start_date")
-  endDate     DateTime? @map("end_date")
+  startDate   DateTime  @map("start_date") @db.Date
+  endDate     DateTime? @map("end_date") @db.Date
 
   employee  Employee                      @relation(fields: [employeeId], references: [id])
   skills    EmployeeProjectHistorySkill[]
@@ -377,7 +377,7 @@ model EmployeeProjectHistorySkill {
 model EmployeeProjectContract {
   id               Int      @id @default(autoincrement())
   projectHistoryId Int      @map("project_history_id")
-  startDate        DateTime @map("start_date")
+  startDate        DateTime @map("start_date") @db.Date
   unitPrice        Int?     @map("unit_price")
 
   projectHistory EmployeeProjectHistory @relation(fields: [projectHistoryId], references: [id])
