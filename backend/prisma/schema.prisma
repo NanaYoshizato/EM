@@ -83,6 +83,7 @@ model User {
 }
 
 // 社員アクセス設定（1アカウント1行。管理者・システム管理者はロールで固定のため使わない）
+// 編集の範囲は閲覧の範囲以下（DBのチェック制約。マイグレーション20261221020000で追加）
 model EmployeeAccessSetting {
   userId Int  @id @map("user_id")
   user   User @relation(fields: [userId], references: [id])
