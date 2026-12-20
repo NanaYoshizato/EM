@@ -17,14 +17,22 @@ export const ROLE_LABELS: Record<RoleName, string> = {
   employee: "一般社員",
 };
 
-// Roleマスタテーブルの行データ（idは1始まりで配列の並び順）
+// Roleマスタテーブルの行データ（idは1始まりで配列の並び順。ロール名はDBに持たず、idから変換する）
 export const ROLES = ROLE_NAMES.map((name, index) => ({
   id: index + 1,
-  name,
   label: ROLE_LABELS[name],
 }));
 
 // ロール名からRoleマスタのidを引くためのマップ（seed等でのマジックナンバー利用を避ける）
 export const ROLE_ID: Record<RoleName, number> = Object.fromEntries(
-  ROLES.map((role) => [role.name, role.id]),
+  ROLE_NAMES.map((name, index) => [name, index + 1]),
 ) as Record<RoleName, number>;
+
+/** Roleマスタのidからロール名を引く（知らないidはDBとコードのずれなので例外にする） */
+export const roleNameOf = (roleId: number): RoleName => {
+  const name = ROLE_NAMES[roleId - 1];
+  if (name === undefined) {
+    throw new Error(`不明なロールidです: ${roleId}`);
+  }
+  return name;
+};

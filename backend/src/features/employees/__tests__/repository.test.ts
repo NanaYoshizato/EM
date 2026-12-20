@@ -123,7 +123,7 @@ describe("findById", () => {
     mockEmployeeFindFirst.mockResolvedValue({
       id: 1,
       employeeCode: "EMP001",
-      role: { name: "mentor" },
+      roleId: 4,
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
@@ -186,7 +186,6 @@ describe("findDetail", () => {
     employeeCode: "EMP001",
     userId: 10,
     roleId: 5,
-    role: { name: "employee" },
     name: "山田太郎",
     furigana: "ヤマダタロウ",
     email: "test@example.com",
@@ -310,7 +309,7 @@ describe("findDetail", () => {
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, false);
 
-    for (const column of ["role", "previousCompany1Name", "hasSpouse", "email", "birthDate", "projectHistories", "myNumber"]) {
+    for (const column of ["roleId", "previousCompany1Name", "hasSpouse", "email", "birthDate", "projectHistories", "myNumber"]) {
       expect(selectArg()).toHaveProperty(column, false);
     }
     for (const [field, group] of Object.entries(DETAIL_FIELD_GROUPS)) {
@@ -375,7 +374,7 @@ describe("findDetail", () => {
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
 
-    expect(selectArg()).toHaveProperty("role", { select: { name: true } });
+    expect(selectArg()).toHaveProperty("roleId", true);
     expect(selectArg()).not.toHaveProperty("user");
     expect(result?.role).toBe("employee");
   });

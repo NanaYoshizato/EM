@@ -30,7 +30,7 @@ beforeEach(() => {
     firebaseUid: "uid-3",
     isDelete: false,
     roleId: 3,
-    role: { id: 3, name: "sales", label: "営業担当" },
+    role: { id: 3, label: "営業担当" },
     employee: null,
   } as never);
   vi.mocked(getEmployeeSummaryByUserId).mockResolvedValue(null);

@@ -1,5 +1,6 @@
 import { findUserByFirebaseUid } from "../repository";
 import type { RoleName } from "../types/schemas";
+import { roleNameOf } from "@/constants/roles";
 
 type UserProps = {
   id: number;
@@ -48,7 +49,7 @@ export class User {
     return row
       ? new User({
         ...row,
-        role: { name: row.role.name as RoleName, label: row.role.label },
+        role: { name: roleNameOf(row.roleId), label: row.role.label },
         employeeId: row.employee && !row.employee.isDelete ? row.employee.id : null,
       })
       : null;

@@ -19,7 +19,7 @@ import type {
   FieldGroup,
   EmployeeSkill,
 } from "./domain/types";
-import { ROLE_ID, type RoleName } from "@/constants/roles";
+import { ROLE_ID, roleNameOf } from "@/constants/roles";
 import type { Scope } from "@/constants/permissions";
 import { DEFAULT_ACCESS_SETTING } from "./domain/accessSetting";
 import { toKatakana } from "@/lib/kana";
@@ -191,7 +191,6 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
   const row = await prisma.employee.findFirst({
     where: { id: employeeId, isDelete: false },
     include: {
-      role: { select: { name: true } },
       employeeSkills: { orderBy: { id: "asc" } },
       projectHistories: {
         orderBy: { id: "asc" },
@@ -210,7 +209,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
     // 保存時に「他の人が先に更新していないか」を確かめるため、読み込んだ時点の更新日時を持たせる
     version: row.updatedAt,
     employeeCode: row.employeeCode,
-    role: row.role.name as RoleName,
+    role: roleNameOf(row.roleId),
     profile: {
       name: row.name,
       specialty: row.specialty,
@@ -454,9 +453,9 @@ const CONFIDENTIAL_SELECT = {
   monthlyEstimatedSalary: true,
 } satisfies Prisma.EmployeeSelect;
 
-/** ロールの列（ロール名だけ読む） */
+/** ロールの列（idを読み、ロール名に変換する） */
 const ROLE_SELECT = {
-  role: { select: { name: true } },
+  roleId: true,
 } satisfies Prisma.EmployeeSelect;
 
 /** selectで読んだ1行の型 */
@@ -572,7 +571,7 @@ const findDetail = async (
 
   return {
     ...toBasicDetail(row),
-    role: readsRole ? (row.role.name as RoleName) : null,
+    role: readsRole ? roleNameOf(row.roleId) : null,
     ...(readsPreviousFamily ? toPreviousFamilyDetail(row) : nullsOf(PREVIOUS_FAMILY_SELECT)),
     ...(readsContact ? toContactDetail(row) : nullsOf(CONTACT_SELECT)),
     ...(readsProjectHistory ? toProjectHistoryDetail(row) : { projects: null }),

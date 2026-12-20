@@ -13,7 +13,7 @@ const row = {
   firebaseUid: "uid-1",
   isDelete: false,
   roleId: 5,
-  role: { id: 5, name: "employee", label: "一般社員" },
+  role: { id: 5, label: "一般社員" },
 };
 
 beforeEach(() => {
@@ -34,5 +34,16 @@ describe("User.findByFirebaseUid — 紐づく社員のid", () => {
     mockFind.mockResolvedValue({ ...row, employee } as never);
 
     expect((await User.findByFirebaseUid("uid-1"))?.employeeId).toBeNull();
+  });
+});
+
+describe("User.findByFirebaseUid — ロール", () => {
+  it("ロール名はアカウントのrole_idから変換し、表示名はロールの行から読む", async () => {
+    mockFind.mockResolvedValue({ ...row, roleId: 3, role: { id: 3, label: "営業担当" }, employee: null } as never);
+
+    const user = await User.findByFirebaseUid("uid-1");
+
+    expect(user?.roleName).toBe("sales");
+    expect(user?.roleLabel).toBe("営業担当");
   });
 });
