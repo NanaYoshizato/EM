@@ -344,12 +344,12 @@ model EmployeeProjectHistory {
   skills    EmployeeProjectHistorySkill[]
   contracts EmployeeProjectContract[]
 
-  isDelete  Boolean  @default(false) @map("is_delete")
   creatorId String?  @map("creator_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
   updatedAt DateTime @updatedAt @map("updated_at")
 
+  @@index([employeeId])
   @@map("employee_project_history")
 }
 
