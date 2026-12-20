@@ -47,41 +47,41 @@ async function main() {
   // ----------------------
   // User
   // ----------------------
+  // ログイン：admin@test.com
   const user1 = await prisma.user.create({
     data: {
-      email: "admin@test.com",
       firebaseUid: "admin-firebase-uid",
       roleId: ROLE_ID.admin,
     },
   });
 
+  // ログイン：mentor@test.com
   const user2 = await prisma.user.create({
     data: {
-      email: "mentor@test.com",
       firebaseUid: "mentor-firebase-uid",
       roleId: ROLE_ID.mentor,
     },
   });
 
+  // ログイン：employee1@test.com
   const user3 = await prisma.user.create({
     data: {
-      email: "employee1@test.com",
       firebaseUid: "employee1-firebase-uid",
       roleId: ROLE_ID.employee,
     },
   });
 
+  // ログイン：employee2@test.com
   const user4 = await prisma.user.create({
     data: {
-      email: "employee2@test.com",
       firebaseUid: "employee2-firebase-uid",
       roleId: ROLE_ID.sales,
     },
   });
 
+  // ログイン：sysadmin@test.com
   const user5 = await prisma.user.create({
     data: {
-      email: "sysadmin@test.com",
       firebaseUid: "sysadmin-firebase-uid",
       roleId: ROLE_ID.system_admin,
     },
@@ -108,7 +108,6 @@ async function main() {
     data: {
       employeeCode: "EMP001",
       userId: user1.id,
-      roleId: ROLE_ID.admin,
       name: "山田太郎",
       furigana: "ヤマダタロウ",
       gender: Gender.MALE,
@@ -120,7 +119,6 @@ async function main() {
     data: {
       employeeCode: "EMP002",
       userId: user2.id,
-      roleId: ROLE_ID.mentor,
       name: "佐藤花子",
       furigana: "サトウハナコ",
       gender: Gender.FEMALE,
@@ -132,7 +130,6 @@ async function main() {
     data: {
       employeeCode: "EMP003",
       userId: user5.id,
-      roleId: ROLE_ID.system_admin,
       name: "高橋次郎",
       furigana: "タカハシジロウ",
       gender: Gender.MALE,
@@ -147,7 +144,6 @@ async function main() {
     data: {
       employeeCode: "EMP100",
       userId: user3.id,
-      roleId: ROLE_ID.employee,
       name: "鈴木一郎",
       furigana: "スズキイチロウ",
       email: "ichiro@test.com",
@@ -189,7 +185,6 @@ async function main() {
     data: {
       employeeCode: "EMP101",
       userId: user4.id,
-      roleId: ROLE_ID.sales,
       name: "田中花子",
       furigana: "タナカハナコ",
       email: "hanako@test.com",

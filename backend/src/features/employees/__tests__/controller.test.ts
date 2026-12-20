@@ -280,6 +280,27 @@ describe("updateEmployeeController", () => {
     expect(result).toEqual({ status: 400 });
   });
 
+  it("アカウントが無い社員のロールを変えようとした場合は400を返す", async () => {
+    const updateBody = { role: "mentor" as const };
+    mockUpdateEmployee.mockResolvedValue({
+      code: "NO_ACCOUNT",
+      message: "アカウントが無い社員のロールは変更できません",
+    });
+    const c = {
+      req: {
+        valid: validOf({ id: 1 }, updateBody),
+      },
+      body: vi.fn(),
+      json: vi.fn().mockReturnValue({ status: 400 }),
+      get: vi.fn().mockReturnValue(loginUser),
+    } as unknown as UpdateCtx;
+
+    const result = await updateEmployeeController(c, vi.fn());
+
+    expect(c.json).toHaveBeenCalledWith({ error: "アカウントが無い社員のロールは変更できません" }, 400);
+    expect(result).toEqual({ status: 400 });
+  });
+
   it("should return 404 when employee is not found", async () => {
     const updateBody = { name: "Updated Name" };
     mockUpdateEmployee.mockResolvedValue({ code: "NOT_FOUND" });

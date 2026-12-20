@@ -26,7 +26,6 @@ beforeEach(() => {
   vi.mocked(authAdmin.verifySessionCookie).mockResolvedValue({ sub: "uid-3" } as never);
   vi.mocked(findUserByFirebaseUid).mockResolvedValue({
     id: 3,
-    email: "sales@test.com",
     firebaseUid: "uid-3",
     isDelete: false,
     roleId: 3,
@@ -43,12 +42,13 @@ describe("meService", () => {
 
     expect(getAccessSettingByUserId).toHaveBeenCalledWith(3, "sales");
     expect(me).toEqual({
-      email: "sales@test.com",
       role: "sales",
       roleLabel: "営業担当",
       employee: null,
       accessSetting,
     });
+    // ログインのメールアドレスは認証サービスが持つので、DBからは返さない
+    expect(me).not.toHaveProperty("email");
   });
 
   it("ログインしていなければ、範囲を求めずnullを返す", async () => {

@@ -34,6 +34,15 @@ export class InvalidDateRangeError extends EmployeeError {
 	readonly code = "INVALID_DATE_RANGE";
 }
 
+/** アカウントが無い社員のロールを変えようとした（ドメインが投げる） */
+export class NoAccountError extends EmployeeError {
+	readonly code = "NO_ACCOUNT";
+
+	constructor() {
+		super("アカウントが無い社員のロールは変更できません");
+	}
+}
+
 /** スキルIDが重複している（ドメインが投げる） */
 export class DuplicateSkillError extends EmployeeError {
 	readonly code = "DUPLICATE_SKILL";
@@ -191,7 +200,7 @@ export class Employee {
 	readonly version: Date | null;
 	readonly employeeCode: string;
 	// 外から直接書き換えられないようprivateにし、下のgetterで読み取り専用として公開する
-	private _role: RoleName;
+	private _role: RoleName | null; // アカウントの権限（アカウントが無ければnull）
 	private _profile: EmployeeProfile;
 	private _skills: ReadonlyArray<EmployeeSkill>;
 	private _projectHistories: ReadonlyArray<ProjectHistory>;
@@ -211,7 +220,7 @@ export class Employee {
 		this._projectHistories = state.projectHistories;
 	}
 
-	get role(): RoleName {
+	get role(): RoleName | null {
 		return this._role;
 	}
 
@@ -247,8 +256,8 @@ export class Employee {
 	 * @param lastCode 採番時点での既存社員コードの最大値（存在しなければnull）
 	 */
 	static create(input: NewEmployeeInput, lastCode: string | null): Employee {
-		// ロール・スキル・案件履歴と、それ以外（基本情報）に分ける
-		const { role, skills, projects, ...rest } = input;
+		// スキル・案件履歴と、それ以外（基本情報）に分ける
+		const { skills, projects, ...rest } = input;
 
 		// 業務ルールをチェックする（違反していればエラーになり、社員は作られない）
 		const profile: EmployeeProfile = nullToUndefined(rest);
@@ -260,8 +269,8 @@ export class Employee {
 			id: null,
 			version: null,
 			employeeCode: Employee.nextEmployeeCode(lastCode),
-			// ロールを送らなければ一般社員
-			role: role ?? "employee",
+			// 登録したばかりの社員にはアカウントが無いので、ロールも無い
+			role: null,
 			profile,
 			skills,
 			projectHistories: projects.map((project) => ProjectHistory.create(project)),
@@ -273,7 +282,7 @@ export class Employee {
 		id: number;
 		version: Date;
 		employeeCode: string;
-		role: RoleName;
+		role: RoleName | null;
 		profile: EmployeeProfile;
 		skills: ReadonlyArray<EmployeeSkill>;
 		projectHistories: ReadonlyArray<ProjectHistoryInput>;
@@ -301,6 +310,10 @@ export class Employee {
 		});
 		// 2. チェックする（ここでエラーになれば、値は何も変わらない）
 		Employee.assertValidPreviousCompanyDates(profile);
+		// ロールはアカウントの権限なので、アカウントが無い社員には付けられない
+		if (role !== undefined && this._role === null) {
+			throw new NoAccountError();
+		}
 		if (skills !== undefined) {
 			assertNoDuplicateSkillIds(skills.map((skill) => skill.skillId));
 		}

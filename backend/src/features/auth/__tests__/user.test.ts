@@ -9,7 +9,6 @@ const mockFind = vi.mocked(findUserByFirebaseUid);
 
 const row = {
   id: 1,
-  email: "test@example.com",
   firebaseUid: "uid-1",
   isDelete: false,
   roleId: 5,

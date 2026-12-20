@@ -97,7 +97,6 @@ export type ProfileInput = Pick<EmployeeProfile, RequiredProfileField> & {
 
 /** 新規登録の入力 */
 export type NewEmployeeInput = ProfileInput & {
-	role?: RoleName | undefined;
 	skills: ReadonlyArray<EmployeeSkill>;
 	projects: ReadonlyArray<ProjectHistoryInput>;
 };
@@ -116,7 +115,7 @@ export type EmployeeState = {
 	id: number | null;
 	version: Date | null;
 	employeeCode: string;
-	role: RoleName;
+	role: RoleName | null; // アカウントの権限（アカウントが無ければnull）
 	profile: EmployeeProfile;
 	skills: ReadonlyArray<EmployeeSkill>;
 	projectHistories: ReadonlyArray<ProjectHistory>;
@@ -130,6 +129,7 @@ export type EmployeeErrorCode =
 	| "DUPLICATE_EMAIL"
 	| "DUPLICATE_MY_NUMBER"
 	| "DUPLICATE_EMPLOYEE_CODE"
+	| "NO_ACCOUNT"
 	| "CONFLICT";
 
 /**
@@ -194,7 +194,7 @@ export type EmployeeDetail  = {
 	name: string;
 	specialty: Specialty;
 	skills: { skillId: number; name: string; years: number }[];
-	role: RoleName | null; // ロールを編集できる人（管理者）にだけ返す
+	role: RoleName | null; // ロールを編集できる人（管理者）にだけ返す。アカウントが無ければnull
 	projects: ProjectHistoryDetail[] | null;
 } & OrNull<Omit<ProfileInput, "name" | "specialty">>;
 

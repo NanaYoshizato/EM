@@ -319,16 +319,11 @@ describe("ロール", () => {
     expect(createEmployeeSchema.safeParse({ ...withoutEmail, ...email }).success).toBe(true);
   });
 
-  it("登録：ロールは省略できる", () => {
-    expect(createEmployeeSchema.safeParse(required).success).toBe(true);
-  });
+  it("登録：ロールは受け取らない（ロールはアカウントの権限なので、送られても捨てる）", () => {
+    const result = createEmployeeSchema.safeParse({ ...required, role: "admin" });
 
-  it.each(["admin", "system_admin", "sales", "mentor", "employee"])("登録：ロール%sを通す", (role) => {
-    expect(createEmployeeSchema.safeParse({ ...required, role }).success).toBe(true);
-  });
-
-  it.each([["存在しないロール", "owner"], ["null", null], ["数字", 1]])("登録：%sは弾く", (_, role) => {
-    expect(createEmployeeSchema.safeParse({ ...required, role }).success).toBe(false);
+    expect(result.success).toBe(true);
+    expect(result.data).not.toHaveProperty("role");
   });
 
   it("更新：ロールだけの更新を通す", () => {

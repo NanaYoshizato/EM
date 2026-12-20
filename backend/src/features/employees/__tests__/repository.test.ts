@@ -123,7 +123,7 @@ describe("findById", () => {
     mockEmployeeFindFirst.mockResolvedValue({
       id: 1,
       employeeCode: "EMP001",
-      roleId: 4,
+      user: { roleId: 4 },
       name: "山田太郎",
       specialty: "UNDECIDED",
       workStatus: "WAITING",
@@ -154,6 +154,8 @@ describe("findById", () => {
     expect(mockEmployeeFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 1, isDelete: false } }),
     );
+    // ロールはアカウント（user.role_id）から読む
+    expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.user).toEqual({ select: { roleId: true } });
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
     expect(employee?.role).toBe("mentor");
@@ -172,6 +174,25 @@ describe("findById", () => {
     });
   });
 
+  it("アカウントが無い社員は、ロールをnullで組み立てる", async () => {
+    mockEmployeeFindFirst.mockResolvedValue({
+      id: 1,
+      employeeCode: "EMP001",
+      user: null,
+      name: "山田太郎",
+      specialty: "UNDECIDED",
+      workStatus: "WAITING",
+      furigana: "ヤマダタロウ",
+      birthDate: new Date("1990-01-01"),
+      gender: "MALE",
+      updatedAt: new Date("2026-10-01T00:00:00Z"),
+      employeeSkills: [],
+      projectHistories: [],
+    } as never);
+
+    expect((await employeeRepository.findById(1))?.role).toBeNull();
+  });
+
   it("存在しない・論理削除済みの場合、nullを返す", async () => {
     mockEmployeeFindFirst.mockResolvedValue(null);
 
@@ -185,7 +206,7 @@ describe("findDetail", () => {
     id: 1,
     employeeCode: "EMP001",
     userId: 10,
-    roleId: 5,
+    user: { roleId: 5 },
     name: "山田太郎",
     furigana: "ヤマダタロウ",
     email: "test@example.com",
@@ -309,7 +330,7 @@ describe("findDetail", () => {
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, false);
 
-    for (const column of ["roleId", "previousCompany1Name", "hasSpouse", "email", "birthDate", "projectHistories", "myNumber"]) {
+    for (const column of ["user", "previousCompany1Name", "hasSpouse", "email", "birthDate", "projectHistories", "myNumber"]) {
       expect(selectArg()).toHaveProperty(column, false);
     }
     for (const [field, group] of Object.entries(DETAIL_FIELD_GROUPS)) {
@@ -369,14 +390,21 @@ describe("findDetail", () => {
     expect(selectArg()).toHaveProperty("email", false);
   });
 
-  it("ロールは社員のロール（employee.role_id）から読む", async () => {
+  it("ロールはアカウントのロール（user.role_id）から読む", async () => {
     mockEmployeeFindFirst.mockResolvedValue(row as never);
 
     const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
 
-    expect(selectArg()).toHaveProperty("roleId", true);
-    expect(selectArg()).not.toHaveProperty("user");
+    expect(selectArg()).toHaveProperty("user", { select: { roleId: true } });
     expect(result?.role).toBe("employee");
+  });
+
+  it("アカウントが無い社員は、ロールを読める人にもnullを返す", async () => {
+    mockEmployeeFindFirst.mockResolvedValue({ ...row, userId: null, user: null } as never);
+
+    const result = await employeeQueryRepository.findDetail(1, BASIC_ONLY, true);
+
+    expect(result?.role).toBeNull();
   });
 
   it("存在しない・論理削除済みの場合、nullを返す", async () => {
@@ -410,8 +438,6 @@ describe("insert", () => {
     expect(data.employeeSkills).toEqual({ create: [] });
     expect(data.creatorId).toBe("uid-admin");
     expect(data.updaterId).toBe("uid-admin");
-    // ロールを送らなければ一般社員（role.id=5）
-    expect(data.roleId).toBe(5);
   });
 
   it("メールアドレスを省略した社員は、emailをnullで保存する（入社前）", async () => {
@@ -423,12 +449,12 @@ describe("insert", () => {
     expect(tx.employee.create.mock.calls[0]![0].data.email).toBeNull();
   });
 
-  it("選んだロールを、社員のロール（employee.role_id）として保存する", async () => {
+  it("ロールは保存しない（ロールはアカウントだけが持ち、登録したばかりの社員にはアカウントが無い）", async () => {
     const tx = runTransaction();
 
-    await employeeRepository.insert(Employee.create({ ...baseInput, role: "sales" }, null), "uid-admin");
+    await employeeRepository.insert(Employee.create(baseInput, null), "uid-admin");
 
-    expect(tx.employee.create.mock.calls[0]![0].data.roleId).toBe(3);
+    expect(tx.employee.create.mock.calls[0]![0].data).not.toHaveProperty("roleId");
     expect(tx.user.updateMany).not.toHaveBeenCalled();
   });
 
@@ -490,7 +516,7 @@ describe("update", () => {
     expect(args.data.name).toBe("山田花子");
     expect(args.data.updaterId).toBe("uid-admin");
     expect(args.data).not.toHaveProperty("creatorId");
-    expect(args.data.roleId).toBe(5);
+    expect(args.data).not.toHaveProperty("roleId");
     expect(tx.employee.update).not.toHaveBeenCalled();
     expect(tx.employeeSkill.deleteMany).not.toHaveBeenCalled();
     expect(tx.employeeProjectHistory.deleteMany).not.toHaveBeenCalled();
@@ -511,14 +537,14 @@ describe("update", () => {
     expect(tx.employee.updateMany.mock.calls[1]![0].data.email).toBeNull();
   });
 
-  it("ロールを変えた場合、同じトランザクションで社員とアカウントの両方のロールを変える", async () => {
+  it("ロールを変えた場合、同じトランザクションでアカウントのロールを変える（社員の行には持たない）", async () => {
     const tx = runTransaction();
     const employee = storedEmployee();
     employee.update({ role: "mentor" });
 
     await employeeRepository.update(employee, "uid-admin");
 
-    expect(tx.employee.updateMany.mock.calls[0]![0].data.roleId).toBe(4);
+    expect(tx.employee.updateMany.mock.calls[0]![0].data).not.toHaveProperty("roleId");
     expect(tx.user.updateMany).toHaveBeenCalledWith({
       where: { employee: { id: 1 } },
       data: { roleId: 4, updaterId: "uid-admin" },

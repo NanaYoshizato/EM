@@ -27,7 +27,6 @@ describe("LoginAuthSchema — IDトークンの形式", () => {
 
 describe("MeResponseSchema — 社員情報の閲覧・編集の範囲", () => {
   const me = (scope: string) => ({
-    email: "a@test.com",
     role: "employee",
     roleLabel: "一般社員",
     employee: null,

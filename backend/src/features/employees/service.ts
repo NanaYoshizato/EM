@@ -93,17 +93,12 @@ export const createEmployee = async (
   actor: Actor,
   data: CreateEmployeeInput,
 ): Promise<CreateEmployeeResult> => {
-  const { role, ...fields } = data;
   if (scopeOf(actor.role, "employee.create") !== "all") {
-    return { code: "FORBIDDEN" };
-  }
-  // システム管理者は管理者を選べない
-  if (actor.role === "system_admin" && role === "admin") {
     return { code: "FORBIDDEN" };
   }
   // 新しい社員は本人ではないので、他人として判定する
   const setting = await accessSettingRepository.findByUserId(actor.userId);
-  if (!canEdit(actor, setting, fields, false)) {
+  if (!canEdit(actor, setting, data, false)) {
     return { code: "FORBIDDEN" };
   }
   for (let attempt = 0; ; attempt++) {

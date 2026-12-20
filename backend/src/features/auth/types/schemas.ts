@@ -30,7 +30,6 @@ const GroupAccessSchema = z.object({
 });
 
 export const MeResponseSchema = z.object({
-  email: z.email(),
   role: RoleNameSchema,
   roleLabel: z.string(),
   employee: z

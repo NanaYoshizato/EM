@@ -50,7 +50,6 @@ export const meService = async (sessionCookie?: string) => {
   const employee = await getEmployeeSummaryByUserId(user.id);
   const accessSetting = await getAccessSettingByUserId(user.id, user.roleName);
   return {
-    email: user.email,
     role: user.roleName,
     roleLabel: user.roleLabel,
     employee, // 社員番号, 名前

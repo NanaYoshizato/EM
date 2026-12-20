@@ -4,7 +4,6 @@ import { roleNameOf } from "@/constants/roles";
 
 type UserProps = {
   id: number;
-  email: string;
   firebaseUid: string;
   isDelete: boolean;
   roleId: number;
@@ -15,7 +14,6 @@ type UserProps = {
 // ユーザーのアクティブレコード
 export class User {
   private _id: number;
-  private _email: string;
   private _firebaseUid: string;
   private _isDelete: boolean;
   private _roleId: number;
@@ -25,7 +23,6 @@ export class User {
 
   private constructor(props: UserProps) {
     this._id = props.id;
-    this._email = props.email;
     this._firebaseUid = props.firebaseUid;
     this._isDelete = props.isDelete;
     this._roleId = props.roleId;
@@ -35,7 +32,6 @@ export class User {
   };
 
   get id(): number { return this._id };
-  get email(): string { return this._email };
   get firebaseUid(): string { return this._firebaseUid };
   get roleId(): number { return this._roleId };
   get roleName(): RoleName { return this._roleName };

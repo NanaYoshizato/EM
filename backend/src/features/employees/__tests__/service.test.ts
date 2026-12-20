@@ -31,6 +31,7 @@ import type {
   FieldGroup,
 } from "../domain/types";
 import type { Actor } from "@/constants/permissions";
+import type { RoleName } from "@/constants/roles";
 import { DEFAULT_ACCESS_SETTING } from "../domain/accessSetting";
 
 /** 操作する人（既存のテストは、権限で止まらない管理者で行う） */
@@ -74,12 +75,13 @@ const baseInput = {
   projects: [],
 };
 
-const storedEmployee = () =>
+/** DBから読み込んだ社員（role：アカウントのロール。アカウントが無ければnull） */
+const storedEmployee = (role: RoleName | null = "employee") =>
   Employee.reconstruct({
     id: 1,
     version: new Date("2026-10-01T00:00:00Z"),
     employeeCode: "EMP001",
-    role: "employee",
+    role,
     profile: {
       name: "山田太郎",
       furigana: "ヤマダタロウ",
@@ -453,21 +455,10 @@ describe("createEmployee — 権限", () => {
     expect(result.code).toBe(expected);
   });
 
-  it.each<[string, string, Actor, "admin" | "system_admin" | "employee"]>([
-    ["管理者が管理者", "SUCCESS", admin, "admin"],
-    ["システム管理者がシステム管理者", "SUCCESS", systemAdmin, "system_admin"],
-    ["システム管理者が一般社員", "SUCCESS", systemAdmin, "employee"],
-    ["システム管理者が管理者", "FORBIDDEN", systemAdmin, "admin"],
-  ])("ロールの選択：%s を選ぶと %s", async (_, expected, actor, role) => {
-    const result = await createEmployee(repository, queryRepository, accessSettingRepository, actor, { ...baseInput, role });
+  it("登録したばかりの社員はアカウントが無いので、ロール無し（null）で保存する", async () => {
+    await createEmployee(repository, queryRepository, accessSettingRepository, admin, baseInput);
 
-    expect(result.code).toBe(expected);
-  });
-
-  it("選んだロールを社員に持たせて保存する", async () => {
-    await createEmployee(repository, queryRepository, accessSettingRepository, admin, { ...baseInput, role: "sales" });
-
-    expect(repository.insert.mock.calls[0]![0].role).toBe("sales");
+    expect(repository.insert.mock.calls[0]![0].role).toBeNull();
   });
 
   it("権限が無い場合、DBを読む前に止める", async () => {
@@ -544,6 +535,15 @@ describe("updateEmployee — 権限", () => {
     const saved = repository.update.mock.calls[0]![0];
     expect(saved.role).toBe("mentor");
     expect(saved.roleChanged).toBe(true);
+  });
+
+  it("アカウントが無い社員のロールを変えようとした場合、NO_ACCOUNTを返し保存しない", async () => {
+    repository.findById.mockResolvedValue(storedEmployee(null));
+
+    const result = await updateEmployee(repository, queryRepository, accessSettingRepository, admin, 1, { role: "mentor" });
+
+    expect(result).toEqual({ code: "NO_ACCOUNT", message: "アカウントが無い社員のロールは変更できません" });
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   it("設定が本人なら、自分の社員は編集できる", async () => {

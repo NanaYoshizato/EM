@@ -6,6 +6,7 @@ import {
   EmployeeError,
   ProjectHistory,
   InvalidDateRangeError,
+  NoAccountError,
 } from "../domain/employee";
 
 describe("Employee.nextEmployeeCode", () => {
@@ -267,20 +268,27 @@ describe("Employee.create", () => {
 
 describe("Employee — ロール", () => {
   const baseData = { ...baseProfile, skills: [], projects: [] };
+  /** DBから読み込んだ社員（role：アカウントのロール。アカウントが無ければnull） */
+  const restore = (role: "employee" | null) =>
+    Employee.reconstruct({
+      id: 1,
+      version: new Date("2026-10-01T00:00:00Z"),
+      employeeCode: "EMP001",
+      role,
+      profile: baseProfile,
+      skills: [],
+      projectHistories: [],
+    });
 
-  it("登録でロールを送らなければ一般社員", () => {
+  it("登録したばかりの社員はアカウントが無いので、ロールはnull", () => {
     const employee = Employee.create(baseData, null);
 
-    expect(employee.role).toBe("employee");
+    expect(employee.role).toBeNull();
     expect(employee.profile).not.toHaveProperty("role");
   });
 
-  it("登録で選んだロールを持つ", () => {
-    expect(Employee.create({ ...baseData, role: "sales" }, null).role).toBe("sales");
-  });
-
-  it("更新でロールを送ったときだけ変え、変えたことを覚える", () => {
-    const employee = Employee.create(baseData, null);
+  it("アカウントがある社員は、更新でロールを送ったときだけ変え、変えたことを覚える", () => {
+    const employee = restore("employee");
     employee.update({ name: "山田花子" });
     expect(employee.roleChanged).toBe(false);
 
@@ -289,6 +297,15 @@ describe("Employee — ロール", () => {
     expect(employee.role).toBe("mentor");
     expect(employee.roleChanged).toBe(true);
     expect(employee.profile).not.toHaveProperty("role");
+  });
+
+  it("アカウントが無い社員のロールを変えようとするとエラーになり、一緒に送った項目も変えない", () => {
+    const employee = restore(null);
+
+    expect(() => employee.update({ role: "mentor", name: "山田花子" })).toThrow(NoAccountError);
+    expect(employee.role).toBeNull();
+    expect(employee.roleChanged).toBe(false);
+    expect(employee.profile.name).toBe(baseProfile.name);
   });
 });
 
