@@ -310,7 +310,7 @@ model Skill {
   @@map("skill")
 }
 
-// スキル × 社員
+// 社員 × スキル（中間テーブル。社員の更新で作り直すので、登録者などの共通の列は持たない）
 model EmployeeSkill {
   employeeId Int     @map("employee_id")
   skillId    Int     @map("skill_id")
@@ -319,11 +319,6 @@ model EmployeeSkill {
 
   employee Employee @relation(fields: [employeeId], references: [id])
   skill    Skill    @relation(fields: [skillId], references: [id])
-
-  creatorId String?  @map("creator_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  updaterId String?  @map("updater_id")
-  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@id([employeeId, skillId])
   @@index([skillId])
