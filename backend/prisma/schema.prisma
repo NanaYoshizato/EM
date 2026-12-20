@@ -128,7 +128,6 @@ model Role {
   users     User[]
   employees Employee[]
 
-  isDelete  Boolean  @default(false) @map("is_delete")
   createrId String?  @map("creater_id")
   createdAt DateTime @default(now()) @map("created_at")
   updaterId String?  @map("updater_id")
