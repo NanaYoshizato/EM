@@ -69,7 +69,7 @@ describe("null（値を消す・値なし）", () => {
           skills: [],
           startDate: "2026-01-01",
           endDate: null,
-          contracts: [{ startDate: "2026-01-01", unitPrice: null }],
+          contracts: [{ startDate: "2026-01-01", unitPrice: 600000 }],
         },
       ],
     });
@@ -274,6 +274,24 @@ describe("給与・単価・ページの上限", () => {
         contracts: [{ startDate: "2026-01-01", unitPrice }],
       },
     ],
+  });
+
+  it.each([
+    ["null", { startDate: "2026-01-01", unitPrice: null }],
+    ["省略", { startDate: "2026-01-01" }],
+    ["文字列", { startDate: "2026-01-01", unitPrice: "600000" }],
+  ])("契約単価は数値で必須（%sは弾く）", (_, contract) => {
+    const project = { projectName: "案件A", factory: "現場A", skills: [], startDate: "2026-01-01", contracts: [contract] };
+    const required = { name: "山田太郎", furigana: "ヤマダタロウ", birthDate: "2000-01-01", gender: "MALE", specialty: "FE", workStatus: "WAITING", skills: [] };
+    expect(createEmployeeSchema.safeParse({ ...required, projects: [project] }).success).toBe(false);
+    expect(updateEmployeeSchema.safeParse({ projects: [project] }).success).toBe(false);
+  });
+
+  it("契約単価を入れれば、登録・更新とも通る", () => {
+    const project = { projectName: "案件A", factory: "現場A", skills: [], startDate: "2026-01-01", contracts: [{ startDate: "2026-01-01", unitPrice: 600000 }] };
+    const required = { name: "山田太郎", furigana: "ヤマダタロウ", birthDate: "2000-01-01", gender: "MALE", specialty: "FE", workStatus: "WAITING", skills: [] };
+    expect(createEmployeeSchema.safeParse({ ...required, projects: [project] }).success).toBe(true);
+    expect(updateEmployeeSchema.safeParse({ projects: [project] }).success).toBe(true);
   });
 
   it.each([

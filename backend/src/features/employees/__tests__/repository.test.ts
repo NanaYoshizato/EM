@@ -144,7 +144,7 @@ describe("findById", () => {
           startDate: new Date("2026-01-01"),
           endDate: null,
           skills: [{ skillId: 1 }],
-          contracts: [{ startDate: new Date("2026-01-01"), unitPrice: null }],
+          contracts: [{ startDate: new Date("2026-01-01"), unitPrice: 600000 }],
         },
       ],
     } as never);
@@ -160,6 +160,8 @@ describe("findById", () => {
     expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.employeeSkills).toEqual({ orderBy: { skillId: "asc" } });
     // 案件で使ったスキルも、スキルidの順に読む
     expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.projectHistories).toHaveProperty("include.skills", { orderBy: { skillId: "asc" } });
+    // 契約単価は適用開始日の順に読む
+    expect(mockEmployeeFindFirst.mock.calls[0]![0]?.include?.projectHistories).toHaveProperty("include.contracts", { orderBy: { startDate: "asc" } });
     expect(employee?.id).toBe(1);
     expect(employee?.version).toEqual(new Date("2026-10-01T00:00:00Z"));
     expect(employee?.role).toBe("mentor");
@@ -174,7 +176,7 @@ describe("findById", () => {
       startDate: "2026-01-01",
       endDate: undefined,
       skillIds: [1],
-      contracts: [{ startDate: "2026-01-01", unitPrice: undefined }],
+      contracts: [{ startDate: "2026-01-01", unitPrice: 600000 }],
     });
   });
 
@@ -427,6 +429,14 @@ describe("findDetail", () => {
     await employeeQueryRepository.findDetail(1, ALL, false);
 
     expect(selectArg()).toHaveProperty("projectHistories.select.skills.orderBy", { skillId: "asc" });
+  });
+
+  it("契約単価は適用開始日の順に読む", async () => {
+    mockEmployeeFindFirst.mockResolvedValue(row as never);
+
+    await employeeQueryRepository.findDetail(1, ALL, false);
+
+    expect(selectArg()).toHaveProperty("projectHistories.select.contracts.orderBy", { startDate: "asc" });
   });
 
   it("ロールはアカウントのロール（user.role_id）から読む", async () => {

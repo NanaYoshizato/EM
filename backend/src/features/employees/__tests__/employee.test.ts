@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  DuplicateContractStartDateError,
   DuplicateFieldError,
   DuplicateSkillError,
   Employee,
@@ -108,6 +109,19 @@ describe("ProjectHistory.create", () => {
     expect(() =>
       ProjectHistory.create({ ...base, skills: [1, 1], startDate: "2026-01-01" }),
     ).toThrow(DuplicateSkillError);
+  });
+
+  it("契約単価の適用開始日が重複している場合は例外を投げる", () => {
+    expect(() =>
+      ProjectHistory.create({
+        ...base,
+        startDate: "2026-01-01",
+        contracts: [
+          { startDate: "2026-01-01", unitPrice: 600000 },
+          { startDate: "2026-01-01", unitPrice: 650000 },
+        ],
+      }),
+    ).toThrow(DuplicateContractStartDateError);
   });
 
   it("稼働中でも、過去の終了日を受理する", () => {
@@ -489,7 +503,7 @@ describe("Employee.update", () => {
     expect(employee.profile.previousCompany1EndDate).toBeUndefined();
   });
 
-  it("案件の終了日・契約単価がnullでも受け付ける（詳細の応答をそのまま送り返せる）", () => {
+  it("案件の終了日がnullでも受け付ける（詳細の応答をそのまま送り返せる）", () => {
     const employee = restore();
     employee.update({
       projects: [
@@ -499,7 +513,7 @@ describe("Employee.update", () => {
           skills: [],
           startDate: "2026-01-01",
           endDate: null,
-          contracts: [{ startDate: "2026-01-01", unitPrice: null }],
+          contracts: [{ startDate: "2026-01-01", unitPrice: 600000 }],
         },
       ],
     });

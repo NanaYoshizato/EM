@@ -52,6 +52,15 @@ export class DuplicateSkillError extends EmployeeError {
 	}
 }
 
+/** 同じ案件履歴で、契約単価の適用開始日が重複している（ドメインが投げる） */
+export class DuplicateContractStartDateError extends EmployeeError {
+	readonly code = "DUPLICATE_CONTRACT_START_DATE";
+
+	constructor() {
+		super("契約単価の適用開始日が重複して指定されています");
+	}
+}
+
 /** 存在しないスキルIDが指定された（リポジトリが投げる） */
 export class InvalidSkillIdError extends EmployeeError {
 	readonly code = "INVALID_SKILL_ID";
@@ -107,6 +116,13 @@ export const EMPLOYEE_CODE_PREFIX = "EMP";
 const assertNoDuplicateSkillIds = (skillIds: ReadonlyArray<number>): void => {
 	if (new Set(skillIds).size !== skillIds.length) {
 		throw new DuplicateSkillError();
+	}
+};
+
+/** 契約単価の適用開始日の重複を禁止する（DBの主キーが案件履歴×適用開始日のため） */
+const assertNoDuplicateContractStartDates = (contracts: ReadonlyArray<Contract>): void => {
+	if (new Set(contracts.map((contract) => contract.startDate)).size !== contracts.length) {
+		throw new DuplicateContractStartDateError();
 	}
 };
 
@@ -168,9 +184,11 @@ export class ProjectHistory {
 	}
 
 	// 1.案件で使ったスキルの重複を禁止する
-	// 2.終了日があるとき、終了日が開始日より前ならInvalidDateRangeErrorを投げる。同じ日は許容する（<で判定）
+	// 2.契約単価の適用開始日の重複を禁止する
+	// 3.終了日があるとき、終了日が開始日より前ならInvalidDateRangeErrorを投げる。同じ日は許容する（<で判定）
 	static create(input: ProjectHistoryInput): ProjectHistory {
 		assertNoDuplicateSkillIds(input.skills);
+		assertNoDuplicateContractStartDates(input.contracts);
 
 		if (input.endDate != null) {
 			assertValidDateRange(input.startDate, input.endDate, "案件履歴");

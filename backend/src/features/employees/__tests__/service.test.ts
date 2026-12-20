@@ -169,6 +169,30 @@ describe("createEmployee", () => {
     expect(repository.insert).not.toHaveBeenCalled();
   });
 
+  it("契約単価の適用開始日が重複している場合、DBに保存せずに結果値を返す", async () => {
+    const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, {
+      ...baseInput,
+      projects: [
+        {
+          projectName: "案件A",
+          factory: "現場A",
+          skills: [],
+          startDate: "2026-01-01",
+          contracts: [
+            { startDate: "2026-01-01", unitPrice: 600000 },
+            { startDate: "2026-01-01", unitPrice: 650000 },
+          ],
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      code: "DUPLICATE_CONTRACT_START_DATE",
+      message: "契約単価の適用開始日が重複して指定されています",
+    });
+    expect(repository.insert).not.toHaveBeenCalled();
+  });
+
   it("案件履歴の日付が不正な場合、DBに保存せずに結果値を返す", async () => {
     const result = await createEmployee(repository, queryRepository, accessSettingRepository, admin, {
       ...baseInput,

@@ -220,13 +220,12 @@ export const createEmployeeSchema = z.object({
               /* 適用開始日 */
               startDate: z.iso.date(),
 
-              /* 契約単価 */
+              /* 契約単価（必須。nullを0にしないよう、文字列からの変換はしない） */
               unitPrice: z
-                .coerce.number()
+                .number()
                 .int()
                 .min(0)
-                .max(MAX_UNIT_PRICE)
-                .nullish(),
+                .max(MAX_UNIT_PRICE),
             }),
           )
           .max(20),
@@ -448,13 +447,12 @@ export const updateEmployeeSchema = z.object({
               /* 適用開始日 */
               startDate: z.iso.date(),
 
-              /* 契約単価 */
+              /* 契約単価（必須。nullを0にしないよう、文字列からの変換はしない） */
               unitPrice: z
-                .coerce.number()
+                .number()
                 .int()
                 .min(0)
-                .max(MAX_UNIT_PRICE)
-                .nullish(),
+                .max(MAX_UNIT_PRICE),
             }),
           )
           .max(20),
@@ -592,7 +590,7 @@ const ProjectHistoryDetailSchema = z.object({
       startDate: z.string(),
 
       /* 契約単価 */
-      unitPrice: z.number().nullable(),
+      unitPrice: z.number(),
     }),
   ),
 });

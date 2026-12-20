@@ -277,7 +277,7 @@ async function main() {
       skills: {
         create: [{ skillId: skillId["TypeScript"] }, { skillId: skillId["React"] }],
       },
-      contracts: { create: [{ startDate: new Date("2026-01-01") }] },
+      contracts: { create: [{ startDate: new Date("2026-01-01"), unitPrice: 700000 }] },
     },
   });
 

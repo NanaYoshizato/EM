@@ -165,7 +165,7 @@ const toProjectHistoriesCreate = (employee: Employee) => ({
     contracts: {
       create: history.contracts.map((contract) => ({
         startDate: new Date(contract.startDate),
-        unitPrice: contract.unitPrice ?? null,
+        unitPrice: contract.unitPrice,
       })),
     },
   })),
@@ -202,7 +202,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
         orderBy: { id: "asc" },
         include: {
           skills: { orderBy: { skillId: "asc" } },
-          contracts: { orderBy: { id: "asc" } },
+          contracts: { orderBy: { startDate: "asc" } },
         },
       },
     },
@@ -263,7 +263,7 @@ const findById = async (employeeId: number): Promise<Employee | null> => {
       endDate: toNullableDateString(history.endDate) ?? undefined,
       contracts: history.contracts.map((contract) => ({
         startDate: toDateString(contract.startDate),
-        unitPrice: contract.unitPrice ?? undefined,
+        unitPrice: contract.unitPrice,
       })),
     })),
   });
@@ -444,7 +444,7 @@ const PROJECT_HISTORY_SELECT = {
         select: { skillId: true, skill: { select: { name: true } } },
       },
       contracts: {
-        orderBy: { id: "asc" },
+        orderBy: { startDate: "asc" },
         select: { startDate: true, unitPrice: true },
       },
     },

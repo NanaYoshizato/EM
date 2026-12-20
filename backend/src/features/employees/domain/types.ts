@@ -62,7 +62,7 @@ export type EmployeeSkill = Readonly<{ skillId: number; years: number }>;
 /** 契約単価の履歴（1件分） */
 export type Contract = Readonly<{
 	startDate: string;
-	unitPrice?: number | null | undefined;
+	unitPrice: number;
 }>;
 
 /** 案件履歴の入力（リクエストのprojects[]の1件分） */
@@ -124,6 +124,7 @@ export type EmployeeState = {
 export type EmployeeErrorCode =
 	| "INVALID_DATE_RANGE"
 	| "DUPLICATE_SKILL"
+	| "DUPLICATE_CONTRACT_START_DATE"
 	| "INVALID_SKILL_ID"
 	| "DUPLICATE_EMAIL"
 	| "DUPLICATE_MY_NUMBER"
@@ -181,7 +182,7 @@ export type ProjectHistoryDetail = {
 	startDate: string;
 	endDate: string | null;
 	skills: { skillId: number; name: string }[];
-	contracts: { startDate: string; unitPrice: number | null }[];
+	contracts: { startDate: string; unitPrice: number }[];
 };
 
 /**

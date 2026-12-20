@@ -359,20 +359,14 @@ model EmployeeProjectHistorySkill {
   @@map("employee_project_history_skill")
 }
 
-// 社員履歴 × 単価履歴
+// 案件履歴 × 契約単価（案件履歴と一緒に作り直すので、削除フラグ・登録者などの共通の列は持たない）
 model EmployeeProjectContract {
-  id               Int      @id @default(autoincrement())
   projectHistoryId Int      @map("project_history_id")
   startDate        DateTime @map("start_date") @db.Date
-  unitPrice        Int?     @map("unit_price")
+  unitPrice        Int      @map("unit_price")
 
   projectHistory EmployeeProjectHistory @relation(fields: [projectHistoryId], references: [id])
 
-  isDelete  Boolean  @default(false) @map("is_delete")
-  creatorId String?  @map("creator_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  updaterId String?  @map("updater_id")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
+  @@id([projectHistoryId, startDate])
   @@map("employee_project_contract")
 }
