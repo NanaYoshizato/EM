@@ -81,6 +81,15 @@ DB作成するコマンド
 
 `pnpm prisma db push`
 
+#### ※※SQLite時代の `dev.db` が手元に残っている場合
+
+`schema.prisma` は現在PostgreSQL指定になっているため、`backend/dev.db` ・ `backend/prisma/dev.db` は不要です（`.gitignore`対象のため削除してもgit上の変更にはなりません）。`backend`配下で`pnpm install`を実行すると`postinstall`で自動削除されますが、手動で消す場合は以下を実行してください。
+
+```bash
+cd backend
+rm -f dev.db prisma/dev.db
+```
+
 ### 5. 新しいSQLファイルをローカルPCにコピー
 
 ```bash
