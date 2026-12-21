@@ -354,6 +354,17 @@ describe("スキルの経験年数（0以上50以下・小数1桁まで）", () 
 
     expect(createEmployeeSchema.safeParse(input).success).toBe(ok);
   });
+
+  it.each([
+    ["null", { skillId: 1, years: null }],
+    ["省略", { skillId: 1 }],
+    ["空文字", { skillId: 1, years: "" }],
+    ["文字列", { skillId: 1, years: "3" }],
+  ])("数値で必須（%sは弾く）", (_, skill) => {
+    const required = { name: "山田太郎", furigana: "ヤマダタロウ", birthDate: "2000-01-01", gender: "MALE", specialty: "FE", workStatus: "WAITING", projects: [] };
+    expect(createEmployeeSchema.safeParse({ ...required, skills: [skill] }).success).toBe(false);
+    expect(updateEmployeeSchema.safeParse({ skills: [skill] }).success).toBe(false);
+  });
 });
 
 describe("ロール", () => {

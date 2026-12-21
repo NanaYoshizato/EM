@@ -179,8 +179,8 @@ export const createEmployeeSchema = z.object({
           .number()
           .int()
           .positive(),
-        /* 経験年数（小数1桁まで） */
-        years: z.coerce.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
+        /* 経験年数（小数1桁まで。nullを0にしないよう、文字列からの変換はしない） */
+        years: z.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
       }),
     )
     .max(50),
@@ -405,8 +405,8 @@ export const updateEmployeeSchema = z.object({
           .int()
           .positive(),
 
-        /* 経験年数（小数1桁まで） */
-        years: z.coerce.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
+        /* 経験年数（小数1桁まで。nullを0にしないよう、文字列からの変換はしない） */
+        years: z.number().min(0).max(MAX_SKILL_YEARS).multipleOf(0.1),
       }),
     )
     .max(50)
