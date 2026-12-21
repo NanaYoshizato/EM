@@ -1,33 +1,25 @@
 # EM
 
-社員管理システム
+社員管理システムのバックエンド（Hono・Prisma・PostgreSQL）
 
-# EM　初期セットアップ
+フロントエンドは別リポジトリ（EMS-OverTech-Team/employee-management-system）で開発します。
 
-Next.js プロジェクト（パッケージマネージャ: pnpm）
+## 前提
 
-## セットアップ
+- Docker Desktop
+- Node.js 26.15.1（`backend/.nvmrc` に記載）。nvm を使う場合は次のとおり
 
-### 1. pnpm のインストール（未導入の場合）
+```bash
+cd backend
+nvm install
+nvm use
+```
+
+- pnpm（未導入の場合）
 
 ```bash
 npm install -g pnpm
 ```
-
-### 2. 依存関係のインストール
-
-```bash
-cd /Users/ユーザー名/Desktop/EM
-pnpm install
-```
-
-### 3. 開発サーバーの起動
-
-```bash
-pnpm dev
-```
-
-http://localhost:3000 が立ち上がります。
 
 ---
 
@@ -47,13 +39,14 @@ cp .env.example .env
 - 2-2. Dockerをビルドする
 
 ```bash
-docker compose up --build
+docker compose up --build -V
 ```
 
+- `-V` は、依存パッケージ（`node_modules`）をイメージから入れ直す指定です。付けないと、前のコンテナの `node_modules` がそのまま使われ、バージョンアップ後も古いパッケージで動きます。`package.json` が変わったあとは必ず付けてください。
 - **起動するサービス**:
-  - フロントエンド (Next.js): [http://localhost:3010](http://localhost:3010)
   - バックエンド (Hono): [http://localhost:3001](http://localhost:3001)
   - データベース (PostgreSQL): `localhost:5432`
+- バックエンドは起動のたびにマイグレーションを適用します（`prisma migrate deploy`）。
 
 ### 3. 初期データの登録（初回起動時のみ）
 
@@ -94,6 +87,18 @@ rm -f dev.db prisma/dev.db
 
 ```bash
 pnpm db:copy-migrations
+```
+
+### Dockerを使わずにバックエンドを起動する場合
+
+DBだけDockerで起動し、バックエンドは手元のNode.jsで動かします。`backend/.env` の `DATABASE_URL` は `localhost:5432` を向けます。
+
+```bash
+docker compose up -d db
+cd backend
+nvm use
+pnpm install
+pnpm dev
 ```
 
 ---

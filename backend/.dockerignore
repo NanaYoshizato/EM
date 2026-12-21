@@ -1,0 +1,11 @@
+# イメージに入れないもの（依存パッケージはイメージの中で入れ直す。秘密情報は環境変数で渡す）
+node_modules
+.pnpm-store
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.log
+coverage
+dist
