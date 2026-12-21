@@ -28,7 +28,7 @@
 | frameworks（一覧カードのタグ） | 主要スキル | ✓(一覧のみ) | `EmployeeAvailableFramework`等 | ⚠️ | 下記1.5「スキル」参照。構造自体が不一致 |
 | contractPrice（一覧カードの単価表示） | — | ✓(一覧のみ) | `ProjectAssignment.contractPrice` | ⚠️ | 案件アサイン単位。「現在の」アサインの値を返す想定 |
 | role | 権限 | ✓ | `User.roleId`→`Role` | ⚠️ | `Employee`ではなく`User`側の項目。5値化により`RoleVariant`の値が食い違う（4章参照） |
-| （新規）nearestStation | 最寄駅 | なし | `nearestStation` | 🆕B | フロントの住所セクションに項目追加が必要 |
+| （新規）nearestStation | 最寄駅 | なし | `nearestStation` | 🆕B | フロントの住所セクションに項目追加が必要（→2026-12-20 使わないことにし、列ごと削除） |
 
 ### 1.2 就業情報
 
@@ -49,7 +49,7 @@
 | prefecture | 都道府県 | ✓ | `prefecture` | ✅ |
 | city | 市区町村 | ✓ | `city` | ✅ |
 | streetAddress | 番地以降の住所 | ✓ | `streetAddress` | ✅ |
-| nearestStation | 最寄駅 | — | `nearestStation` | 🆕B（1.1参照） |
+| nearestStation | 最寄駅 | — | `nearestStation` | 🆕B（1.1参照。2026-12-20 削除） |
 | emergencyContactName | 緊急連絡先氏名 | ✓ | `emergencyContactName` | ✅ |
 | emergencyContactRelationship | 続柄 | ✓ | `emergencyContactRelationship` | ✅ |
 | emergencyContactPhone | 緊急連絡先電話番号 | ✓ | `emergencyContactPhone` | ✅ |
@@ -137,7 +137,7 @@ basicInformation: {
   trainingEndDate, weeklyWorkHours, monthlyEstimatedSalary,
   // 個人情報
   email, phone, birthDate, gender,
-  postalCode, prefecture, city, streetAddress, nearestStation,
+  postalCode, prefecture, city, streetAddress, nearestStation,  // nearestStationは2026-12-20 削除
   emergencyContactName, emergencyContactRelationship, emergencyContactPhone,
   hasSpouse, hasChildren, hasDependents,
   // 行政・支払情報（機密。3章の権限制御対象）
@@ -277,7 +277,7 @@ isRestricted: boolean,
   - `basicPensionNumber`（年金番号）
   - `employmentInsuranceNumber`（雇用保険番号）
   - `emergencyContactName` / `emergencyContactRelationship` / `emergencyContactPhone`（緊急連絡先）
-  - `postalCode` / `prefecture` / `city` / `streetAddress` / `nearestStation`（住所。最寄駅も含む）
+  - `postalCode` / `prefecture` / `city` / `streetAddress` / `nearestStation`（住所。最寄駅も含む。最寄駅は2026-12-20 削除）
   - `phone`（電話番号）
 - 案件情報は「自身の案件」＋「自身が担当する社員の案件」のみ閲覧可能（営業と異なり全件ではない）
 
