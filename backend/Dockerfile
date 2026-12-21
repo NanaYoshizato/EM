@@ -23,8 +23,8 @@ RUN pnpm install --frozen-lockfile
 # ソースコード全体のコピー
 COPY --chown=node:node . .
 
-# Prisma Clientの生成
-RUN pnpm prisma generate
+# Prisma Clientの生成（DBにはつながないが、prisma.config.tsがDATABASE_URLを必須にしているので仮の値を渡す）
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" pnpm prisma generate
 
 # ポート開放
 EXPOSE 3001
