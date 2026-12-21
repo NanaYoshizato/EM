@@ -479,11 +479,11 @@ export const EmployeeListQuerySchema = z.object({
     .max(50)
     .optional(),
 
-  /* 専門領域 */
-  specialtyFilter: z.enum(Specialty).optional(),
+  /* 専門領域（allは条件なし） */
+  specialtyFilter: z.enum(Specialty).or(z.literal("all")).optional(),
 
-  /* 稼働ステータス */
-  workStatusFilter: z.enum(WorkStatus).optional(),
+  /* 稼働ステータス（allは条件なし） */
+  workStatusFilter: z.enum(WorkStatus).or(z.literal("all")).optional(),
 
   /* スキルID（カンマ区切り・20件まで。いずれかを持つ社員） */
   skillsFilter: z

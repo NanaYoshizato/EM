@@ -186,10 +186,18 @@ describe("EmployeeListQuerySchema — 一覧の検索条件", () => {
     ["ページが小数", { page: "1.5" }],
     ["並び順がasc・desc以外", { sort: "new" }],
     ["専門領域が小文字", { specialtyFilter: "fe" }],
-    ["専門領域が「all」（すべての場合は指定しない）", { specialtyFilter: "all" }],
+    ["専門領域が「ALL」（allは小文字だけ）", { specialtyFilter: "ALL" }],
+    ["稼働ステータスが「All」（allは小文字だけ）", { workStatusFilter: "All" }],
     ["今月入社がtrue・false以外", { monthly: "1" }],
   ])("%s は受け付けない", (_, params) => {
     expect(parse(params).success).toBe(false);
+  });
+
+  it.each([
+    ["専門領域", { specialtyFilter: "all" }],
+    ["稼働ステータス", { workStatusFilter: "all" }],
+  ])("%sの「all」は受け付ける", (_, params) => {
+    expect(parse(params).success).toBe(true);
   });
 
   it.each(["1", "3,12", Array.from({ length: 20 }, (_, i) => i + 1).join(",")])(

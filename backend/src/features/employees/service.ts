@@ -238,8 +238,8 @@ export const getEmployeeList = async (
   const { items, total } = await queryRepository.findList({
     employeeCode: query.employeeCode,
     name: query.name,
-    specialty: query.specialtyFilter,
-    workStatus: query.workStatusFilter,
+    specialty: query.specialtyFilter === "all" ? undefined : query.specialtyFilter,
+    workStatus: query.workStatusFilter === "all" ? undefined : query.workStatusFilter,
     skillIds: query.skillsFilter?.split(",").map(Number),
     joinedMonth: query.monthly === "true" ? currentMonthInJst(now) : undefined,
     sort: query.sort,

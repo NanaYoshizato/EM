@@ -767,6 +767,12 @@ describe("getEmployeeList", () => {
     });
   });
 
+  it("専門領域・稼働ステータスの「all」は条件なしとして読む", async () => {
+    await getEmployeeList(queryRepository, queryOf({ specialtyFilter: "all", workStatusFilter: "all" }));
+
+    expect(conditionArg()).toMatchObject({ specialty: undefined, workStatus: undefined });
+  });
+
   it("ページ情報を付けて返す（該当25件・12件ずつなら3ページ）", async () => {
     queryRepository.findList.mockResolvedValue({ items: [item], total: 25 });
 
