@@ -103,24 +103,40 @@ describe("updateEmployeeService", () => {
 });
 
 describe("getEmployeeListService", () => {
-  const expectedList = [
+  const expectedItems = [
     {
       employeeId: 1,
       employeeCode: "EMP001",
       name: "John Doe",
-      frameworks: ["React"],
+      furigana: null,
+      imageUrl: null,
+      role: "employee",
+      specialty: "UNDECIDED" as const,
+      joinDate: null,
+      workStatus: EmployeeStatus.WORKING,
+      skills: ["React"],
       contractPrice: 680000,
-      status: EmployeeStatus.WORKING,
     },
     {
       employeeId: 2,
       employeeCode: "EMP002",
       name: "Jane Smith",
-      frameworks: [],
+      furigana: null,
+      imageUrl: null,
+      role: "employee",
+      specialty: "UNDECIDED" as const,
+      joinDate: null,
+      workStatus: null,
+      skills: [],
       contractPrice: null,
-      status: null,
     },
   ];
+  const expectedList = {
+    items: expectedItems,
+    total: expectedItems.length,
+    currentPage: 1,
+    totalPage: 1,
+  };
 
   it("社員一覧を取得する", async () => {
     mockGetEmployeeList.mockResolvedValue(expectedList);
@@ -142,30 +158,43 @@ describe("getEmployeeListService", () => {
 
   it("社員コードでフィルタリングして取得する", async () => {
     const filters = { employeeCode: "EMP001" };
-    mockGetEmployeeList.mockResolvedValue([expectedList[0]!]);
+    const filtered = {
+      items: [expectedItems[0]!],
+      total: 1,
+      currentPage: 1,
+      totalPage: 1,
+    };
+    mockGetEmployeeList.mockResolvedValue(filtered);
 
     const result = await getEmployeeListService(filters);
 
     expect(mockGetEmployeeList).toHaveBeenCalledWith(filters);
-    expect(result).toEqual([expectedList[0]]);
+    expect(result).toEqual(filtered);
   });
 
   it("名前でフィルタリングして取得する", async () => {
     const filters = { name: "John" };
-    mockGetEmployeeList.mockResolvedValue([expectedList[0]!]);
+    const filtered = {
+      items: [expectedItems[0]!],
+      total: 1,
+      currentPage: 1,
+      totalPage: 1,
+    };
+    mockGetEmployeeList.mockResolvedValue(filtered);
 
     const result = await getEmployeeListService(filters);
 
     expect(mockGetEmployeeList).toHaveBeenCalledWith(filters);
-    expect(result).toEqual([expectedList[0]]);
+    expect(result).toEqual(filtered);
   });
 
   it("空の社員一覧を返す", async () => {
-    mockGetEmployeeList.mockResolvedValue([]);
+    const empty = { items: [], total: 0, currentPage: 1, totalPage: 1 };
+    mockGetEmployeeList.mockResolvedValue(empty);
 
     const result = await getEmployeeListService();
 
-    expect(result).toEqual([]);
+    expect(result).toEqual(empty);
   });
 });
 

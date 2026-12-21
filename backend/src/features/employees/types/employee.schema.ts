@@ -98,22 +98,37 @@ export const updateEmployeeSchema = z.object({
 export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
 
 // 一覧画面用ビュー: Employee(社員ID/社員番号/氏名) + ProjectAssignment(言語/単価/状態)
+// specialty・imageUrlはバックエンドに対応するデータモデルが未整備のため、暫定の既定値を返す
 export const EmployeeListItemSchema = z.object({
   employeeId: z.number(),
   employeeCode: z.string(),
   name: z.string(),
-  frameworks: z.array(z.string()),
+  furigana: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  role: z.string(),
+  specialty: z.literal("UNDECIDED"),
+  joinDate: z.string().nullable(),
+  workStatus: z.nativeEnum(EmployeeStatus).nullable(),
+  skills: z.array(z.string()),
   contractPrice: z.number().nullable(),
-  status: z.nativeEnum(EmployeeStatus).nullable(),
 });
 
 export type EmployeeListItem = z.infer<typeof EmployeeListItemSchema>;
 
-export const EmployeeListSchema = z.array(EmployeeListItemSchema);
+export const EmployeeListSchema = z.object({
+  items: z.array(EmployeeListItemSchema),
+  total: z.number(),
+  currentPage: z.number(),
+  totalPage: z.number(),
+});
 
 export const EmployeeListQuerySchema = z.object({
   employeeCode: z.string().optional(),
   name: z.string().optional(),
+  monthly: z.coerce.boolean().optional(),
+  sort: z.enum(["asc", "desc"]).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 
 export const EmployeeDetailsSchema = z.object({

@@ -272,9 +272,27 @@ export const updateEmployee = async (
   });
 };
 
+const DEFAULT_PAGE_SIZE = 12;
+const MAX_PAGE_SIZE = 100;
+
+// 日本時間基準で「当月」の開始・終了日時を求める（UTC+9固定。サーバーのタイムゾーン設定に依存しない）
+const getCurrentMonthRangeJst = () => {
+  const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const nowJst = new Date(Date.now() + JST_OFFSET_MS);
+  const year = nowJst.getUTCFullYear();
+  const month = nowJst.getUTCMonth();
+  const start = new Date(Date.UTC(year, month, 1) - JST_OFFSET_MS);
+  const end = new Date(Date.UTC(year, month + 1, 1) - JST_OFFSET_MS);
+  return { start, end };
+};
+
 export const getEmployeeList = async (filters?: {
   employeeCode?: string;
   name?: string;
+  monthly?: boolean;
+  sort?: "asc" | "desc";
+  page?: number;
+  limit?: number;
 }) => {
   const where: Prisma.EmployeeWhereInput = { isDelete: false };
 
@@ -286,32 +304,50 @@ export const getEmployeeList = async (filters?: {
     where.name = { contains: filters.name };
   }
 
-  const employees = await prisma.employee.findMany({
-    where,
-    select: {
-      id: true,
-      employeeCode: true,
-      name: true,
-      assignments: {
-        where: { isDelete: false },
-        orderBy: { startDate: "desc" },
-        select: {
-          status: true,
-          contractPrice: true,
-          startDate: true,
-          frameworks: {
-            where: { isDelete: false },
-            select: { framework: { select: { frameworkName: true } } },
+  if (filters?.monthly) {
+    const { start, end } = getCurrentMonthRangeJst();
+    where.joinDate = { gte: start, lt: end };
+  }
+
+  const limit = Math.min(filters?.limit ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+  const page = Math.max(filters?.page ?? 1, 1);
+
+  const [total, employees] = await Promise.all([
+    prisma.employee.count({ where }),
+    prisma.employee.findMany({
+      where,
+      select: {
+        id: true,
+        employeeCode: true,
+        name: true,
+        furigana: true,
+        joinDate: true,
+        user: { select: { role: { select: { name: true } } } },
+        assignments: {
+          where: { isDelete: false },
+          orderBy: { startDate: "desc" },
+          select: {
+            status: true,
+            contractPrice: true,
+            startDate: true,
+            frameworks: {
+              where: { isDelete: false },
+              select: { framework: { select: { frameworkName: true } } },
+            },
           },
         },
       },
-    },
-    orderBy: { id: "asc" },
-  });
+      orderBy: filters?.sort
+        ? { joinDate: filters.sort }
+        : { id: "asc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+  ]);
 
-  return employees.map((emp) => {
+  const items = employees.map((emp) => {
     const latestAssignment = emp.assignments[0] ?? null;
-    const frameworks = latestAssignment
+    const skills = latestAssignment
       ? latestAssignment.frameworks.map((paf) => paf.framework.frameworkName)
       : [];
 
@@ -319,11 +355,23 @@ export const getEmployeeList = async (filters?: {
       employeeId: emp.id,
       employeeCode: emp.employeeCode,
       name: emp.name,
-      frameworks,
+      furigana: emp.furigana,
+      imageUrl: null,
+      role: emp.user?.role.name ?? "employee",
+      specialty: "UNDECIDED" as const,
+      joinDate: emp.joinDate ? emp.joinDate.toISOString() : null,
+      workStatus: latestAssignment?.status ?? null,
+      skills,
       contractPrice: latestAssignment?.contractPrice ?? null,
-      status: latestAssignment?.status ?? null,
     };
   });
+
+  return {
+    items,
+    total,
+    currentPage: page,
+    totalPage: Math.max(Math.ceil(total / limit), 1),
+  };
 };
 
 export const getEmployeeDetails = async (employeeId: number) => {

@@ -126,16 +126,26 @@ describe("updateEmployeeController", () => {
 
 describe("getEmployeeListController", () => {
   it("社員一覧を返す", async () => {
-    const list = [
-      {
-        employeeId: 1,
-        employeeCode: "EMP001",
-        name: "John",
-        frameworks: ["React"],
-        contractPrice: 680000,
-        status: "WORKING" as const,
-      },
-    ];
+    const list = {
+      items: [
+        {
+          employeeId: 1,
+          employeeCode: "EMP001",
+          name: "John",
+          furigana: null,
+          imageUrl: null,
+          role: "employee",
+          specialty: "UNDECIDED" as const,
+          joinDate: null,
+          workStatus: "WORKING" as const,
+          skills: ["React"],
+          contractPrice: 680000,
+        },
+      ],
+      total: 1,
+      currentPage: 1,
+      totalPage: 1,
+    };
     mockGetEmployeeListService.mockResolvedValue(list);
     const c = {
       req: {
@@ -152,7 +162,12 @@ describe("getEmployeeListController", () => {
   });
 
   it("検索条件を渡す", async () => {
-    mockGetEmployeeListService.mockResolvedValue([]);
+    mockGetEmployeeListService.mockResolvedValue({
+      items: [],
+      total: 0,
+      currentPage: 1,
+      totalPage: 1,
+    });
     const c = {
       req: {
         valid: vi

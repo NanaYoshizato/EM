@@ -8,6 +8,7 @@ vi.mock("@/lib/prisma", () => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       findFirst: vi.fn(),
+      count: vi.fn(),
     },
     employeeStudiedFramework: {
       deleteMany: vi.fn(),
@@ -33,6 +34,7 @@ const mockTransaction = vi.mocked(prisma.$transaction);
 const mockEmployeeUpdate = vi.mocked(prisma.employee.update);
 const mockEmployeeFindMany = vi.mocked(prisma.employee.findMany);
 const mockEmployeeFindUnique = vi.mocked(prisma.employee.findUnique);
+const mockEmployeeCount = vi.mocked(prisma.employee.count);
 const mockStudiedDeleteMany = vi.mocked(
   prisma.employeeStudiedFramework.deleteMany,
 );
@@ -56,6 +58,7 @@ const baseInput = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockEmployeeCount.mockResolvedValue(0 as never);
 });
 
 type TxMock = {
@@ -166,6 +169,9 @@ describe("getEmployeeList", () => {
       id: number;
       employeeCode: string;
       name: string;
+      furigana: string | null;
+      joinDate: Date | null;
+      user: { role: { name: string } } | null;
       assignments: Array<{
         status: EmployeeStatus;
         contractPrice: number | null;
@@ -177,16 +183,21 @@ describe("getEmployeeList", () => {
     id: 1,
     employeeCode: "EMP001",
     name: "John Doe",
+    furigana: null,
+    joinDate: null,
+    user: null,
     assignments: [],
     ...overrides,
   });
 
   it("社員一覧を取得する (アサインありの場合: 言語/単価/状態を返す)", async () => {
+    mockEmployeeCount.mockResolvedValue(2 as never);
     mockEmployeeFindMany.mockResolvedValue([
       buildEmployee({
         id: 1,
         employeeCode: "EMP001",
         name: "John Doe",
+        user: { role: { name: "employee" } },
         assignments: [
           {
             status: EmployeeStatus.WORKING,
@@ -200,6 +211,7 @@ describe("getEmployeeList", () => {
         id: 2,
         employeeCode: "EMP002",
         name: "Jane Smith",
+        user: { role: { name: "employee" } },
         assignments: [],
       }),
     ] as never);
@@ -211,24 +223,39 @@ describe("getEmployeeList", () => {
         where: { isDelete: false },
       }),
     );
-    expect(result).toEqual([
-      {
-        employeeId: 1,
-        employeeCode: "EMP001",
-        name: "John Doe",
-        frameworks: ["React"],
-        contractPrice: 680000,
-        status: EmployeeStatus.WORKING,
-      },
-      {
-        employeeId: 2,
-        employeeCode: "EMP002",
-        name: "Jane Smith",
-        frameworks: [],
-        contractPrice: null,
-        status: null,
-      },
-    ]);
+    expect(result).toEqual({
+      items: [
+        {
+          employeeId: 1,
+          employeeCode: "EMP001",
+          name: "John Doe",
+          furigana: null,
+          imageUrl: null,
+          role: "employee",
+          specialty: "UNDECIDED",
+          joinDate: null,
+          workStatus: EmployeeStatus.WORKING,
+          skills: ["React"],
+          contractPrice: 680000,
+        },
+        {
+          employeeId: 2,
+          employeeCode: "EMP002",
+          name: "Jane Smith",
+          furigana: null,
+          imageUrl: null,
+          role: "employee",
+          specialty: "UNDECIDED",
+          joinDate: null,
+          workStatus: null,
+          skills: [],
+          contractPrice: null,
+        },
+      ],
+      total: 2,
+      currentPage: 1,
+      totalPage: 1,
+    });
   });
 
   it("社員コードでフィルタリングする (部分一致)", async () => {

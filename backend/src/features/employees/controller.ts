@@ -57,9 +57,20 @@ export const getEmployeeListController: RouteHandler<
   typeof getEmployeeListRoute
 > = async (c) => {
   const query = c.req.valid("query");
-  const filters: { employeeCode?: string; name?: string } = {};
+  const filters: {
+    employeeCode?: string;
+    name?: string;
+    monthly?: boolean;
+    sort?: "asc" | "desc";
+    page?: number;
+    limit?: number;
+  } = {};
   if (query.employeeCode) filters.employeeCode = query.employeeCode;
   if (query.name) filters.name = query.name;
+  if (query.monthly !== undefined) filters.monthly = query.monthly;
+  if (query.sort) filters.sort = query.sort;
+  if (query.page !== undefined) filters.page = query.page;
+  if (query.limit !== undefined) filters.limit = query.limit;
 
   try {
     const result = await getEmployeeListService(filters);

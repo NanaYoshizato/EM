@@ -24,6 +24,10 @@ export const updateEmployeeService = async (
 export const getEmployeeListService = async (filters?: {
   employeeCode?: string;
   name?: string;
+  monthly?: boolean;
+  sort?: "asc" | "desc";
+  page?: number;
+  limit?: number;
 }) => {
   return getEmployeeList(filters);
 };
